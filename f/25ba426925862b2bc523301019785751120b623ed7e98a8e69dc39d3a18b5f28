@@ -1,0 +1,83 @@
+// Gaari ke asli darwaze: body ki jaali ko darwaze ki lakeer par kaat kar takhta alag kabze par ghoomta hai, andar cabin, aur baithne ki harkat.
+import * as THREE from 'three';
+// P: darwaze ka khaka (x aage, y oopar), ghari ke khilaf | K: khirki | r: cabin peeche kahan tak | z: is se bahar wali satah hi darwaza hai | h: handle ki oonchai
+export const DAR={
+ mehran:{P:[[-.28,.235],[.73,.235],[.73,.88],[.66,.93],[.24,1.335],[-.28,1.35]],K:[[-.25,.89],[.62,.89],[.2,1.305],[-.25,1.315]],r:-1.0,z:.42,h:.78},
+ cultus:{P:[[-.31,.225],[.78,.225],[.81,.6],[.79,.87],[.7,.95],[.25,1.365],[-.33,1.375]],K:[[-.25,.88],[.6,.86],[.2,1.335],[-.27,1.35]],r:-1.05,z:.42,h:.7},
+ spacia:{P:[[-.2,.255],[.73,.255],[.8,.62],[.79,1.1],[.7,1.14],[.5,1.63],[-.22,1.66]],K:[[-.1,1.12],[.64,1.12],[.42,1.6],[-.15,1.6]],r:-1.0,z:.42,h:.95},
+ carry:{P:[[.545,.6],[1.36,.6],[1.42,.74],[1.45,1.0],[1.11,1.69],[.545,1.7]],K:[[.6,1.06],[1.37,1.06],[1.09,1.66],[.6,1.66]],r:-.35,z:.42,h:.88},
+ truck:{P:[[1.65,.93],[1.9,.95],[2.08,1.12],[2.55,1.13],[2.55,2.31],[1.65,2.31]],K:null,r:0,z:.87,h:1.4}};
+const ss=(t,a=0,b=1)=>{t=Math.min(1,Math.max(0,(t-a)/(b-a)));return t*t*(3-2*t)};
+// ---- waqt (second): handle, kholna, andar, band karna
+export const TB=2.25;export const zawiya=t=>t<1.2?1.12*ss(t,.3,.78):1.12*(1-ss(t,1.62,2.08)**1.3);
+export const khara=(n,V)=>[DAR[n].P[0][0]-.14,V.wid/2+.42];
+const bahar=(P,i,x,y)=>{const a=P[i],b=P[(i+1)%P.length];return((x-a[0])*(b[1]-a[1])-(y-a[1])*(b[0]-a[0]))/Math.hypot(b[0]-a[0],b[1]-a[1])};// >0 = bahar
+// jaali ko khake par kaato: [body, darwaza, kinare]
+function kaat(geo,P,zc){const A={};for(const k in geo.attributes){const a=geo.attributes[k];if(!a.isInstancedBufferAttribute)A[k]={a:a.array,s:a.itemSize,n:a.normalized,T:a.array.constructor}}const ks=Object.keys(A),ix=geo.index?.array,N=ix?ix.length:geo.attributes.position.count,p=A.position.a;
+ const add=[],n0=geo.attributes.position.count;let nv=n0;const X=i=>i<n0?p[i*3]:add[i-n0].position[0],Y=i=>i<n0?p[i*3+1]:add[i-n0].position[1],Z=i=>i<n0?p[i*3+2]:add[i-n0].position[2],val=(k,i,c)=>i<n0?A[k].a[i*A[k].s+c]:add[i-n0][k][c];
+ const beech=(a,b,t)=>{const o={};for(const k of ks){const s=A[k].s,v=[];for(let c=0;c<s;c++)v.push(val(k,a,c)*(1-t)+val(k,b,c)*t);o[k]=v}add.push(o);return nv++};
+ const B=[],D=[],E=[],fan=(o,l)=>{for(let i=1;i<l.length-1;i++)o.push(l[0],l[i],l[i+1])},L=A.aLimb?.a;
+ for(let i=0;i<N;i+=3){const t=ix?[ix[i],ix[i+1],ix[i+2]]:[i,i+1,i+2];if((p[t[0]*3+2]+p[t[1]*3+2]+p[t[2]*3+2])/3<zc||L&&L[t[0]]>.5){B.push(...t);continue}
+  let poly=t;for(let e=0;e<P.length&&poly.length;e++){const d=poly.map(v=>{const q=bahar(P,e,X(v),Y(v));return Math.abs(q)<1e-5?0:q});if(d.every(q=>q<=0))continue;if(d.every(q=>q>=0)){fan(B,poly);poly=[];break}const In=[],Ou=[];for(let j=0;j<poly.length;j++){const a=poly[j],b=poly[(j+1)%poly.length],u=d[j],w=d[(j+1)%poly.length];if(u<=0)In.push(a);if(u>=0)Ou.push(a);if(u*w<0){const m=beech(a,b,u/(u-w));In.push(m);Ou.push(m)}}fan(B,Ou);poly=In}
+  if(poly.length<3)continue;fan(D,poly);for(let j=0;j<poly.length;j++){const a=poly[j],b=poly[(j+1)%poly.length];for(let e=0;e<P.length;e++)if(Math.abs(bahar(P,e,X(a),Y(a)))<2e-4&&Math.abs(bahar(P,e,X(b),Y(b)))<2e-4){E.push([a,b,e]);break}}}
+ // kinare ki patti: kati hui satah se andar ki taraf
+ const patti=(o,dz,mul)=>{for(const[a,b,e]of E){const u=P[e],w=P[(e+1)%P.length],l=Math.hypot(w[0]-u[0],w[1]-u[1]),nx=(w[1]-u[1])/l*mul,ny=-(w[0]-u[0])/l*mul,mk=(v,z)=>{const q={};for(const k of ks){const s=A[k].s,r=[];for(let c=0;c<s;c++)r.push(val(k,v,c));q[k]=r}q.position[2]-=z;const f=A.normal.n?127:1;q.normal[0]=nx*f;q.normal[1]=ny*f;q.normal[2]=0;add.push(q);return nv++},v=[mk(a,0),mk(b,0),mk(b,dz),mk(a,dz)],P0=add[v[0]-n0].position,P1=add[v[1]-n0].position,g=(P1[1]-P0[1])*-dz*nx-(P1[0]-P0[0])*-dz*ny;if(g>=0)o.push(v[0],v[1],v[2],v[0],v[2],v[3]);else o.push(v[0],v[2],v[1],v[0],v[3],v[2])}};
+ patti(D,.05,1);patti(B,.10,-1);
+ const banao=(I,f)=>{const mp=new Map(),l=[];for(const i of I)if(!mp.has(i)){mp.set(i,l.length);l.push(i)}const g=new THREE.BufferGeometry();for(const k of ks){const{s,n,T}=A[k],o=new T(l.length*s);l.forEach((v,i)=>{for(let c=0;c<s;c++){const q=val(k,v,c);o[i*s+c]=T===Float32Array?q:Math.round(q)}});g.setAttribute(k,new THREE.BufferAttribute(o,s,n))}g.setIndex(new THREE.BufferAttribute(new Uint32Array(I.map(i=>mp.get(i))),1));return g};
+ // khake ke konon par satah kitni bahar hai
+ const zs=P.map(q=>{let b=1e9,z=zc;for(const[a]of E){const d=Math.hypot(X(a)-q[0],Y(a)-q[1]);if(d<b){b=d;z=Z(a)}}return z});
+ return{b:banao(B),d:banao(D),zs}}
+// ---- sada rangon wali jaali (cabin, darwaze ka andar)
+const COL=new THREE.Color();function Dhancha(){const p=[],c=[],T={quad(a,b,d,e,k){for(const v of[a,b,d,a,d,e]){p.push(...v);COL.set(k);c.push(COL.r,COL.g,COL.b)}},fan(l,k){for(let i=1;i<l.length-1;i++)T.quad(l[0],l[i],l[i+1],l[i+1],k)},box(x,y,z,w,h,d,k,tl=0){const cs=Math.cos(tl),sn=Math.sin(tl),v=(i,j,m)=>{const X=i*w/2,Y=j*h/2;return[x+X*cs-Y*sn,y+X*sn+Y*cs,z+m*d/2]};for(const[a,b,e,f]of[[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],[[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]],[[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]],[[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]],[[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]],[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]])T.quad(v(...a),v(...b),v(...e),v(...f),k)},geo(g2){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeVertexNormals();return g}};return T}
+let mt;const mat=()=>mt||(mt=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide,emissive:'#ffffff',emissiveIntensity:0}));
+export class Darwaze{
+ // geo(n): sab se achi jaali, dyn(g,mat): ek gaari ka instanced mesh, J: baithne ka hisaab (haath, koolha)
+ constructor(X){Object.assign(this,X);this.m={};this.M=new THREE.Matrix4();this.A=new THREE.Matrix4();this.B=new THREE.Matrix4()}
+ lo(n){if(this.m[n])return this.m[n];const D=DAR[n],[geo,gm]=this.geo(n),V=this.V(n),S=this.seat[n],K=kaat(geo,D.P,D.z),o=this.m[n]={b:this.dyn(K.b,1,gm),d:this.dyn(K.d,1,gm),hx:Math.max(...D.P.map(q=>q[0]))-.02,hz:K.zs[1]-.02,zs:K.zs,g:new THREE.Group(),t:new THREE.Group()};
+  if(D.K){// darwaze ka andaroni rukh: wahi satah 5 cm andar, khirki kaali
+   const q=kaat(K.d,D.K,D.z),f=(g,c,off)=>{const h=new THREE.BufferGeometry(),p=g.attributes.position.array.slice();for(let i=2;i<p.length;i+=3)p[i]-=off;h.setAttribute('position',new THREE.BufferAttribute(p,3));h.setIndex(g.index);h.computeVertexNormals();const k=new Float32Array(p.length);COL.set(c);for(let i=0;i<p.length;i+=3)COL.toArray(k,i);h.setAttribute('color',new THREE.BufferAttribute(k,3));return new THREE.Mesh(h,mat())};
+   o.t.add(f(q.b,'#4a4640',.052),f(q.d,'#10171b',.050));const T=Dhancha(),zi=K.zs[0]-.075,x0=D.P[0][0],by=D.K[0][1];T.box((x0+o.hx)/2,by-.17,zi-.02,(o.hx-x0)*.62,.05,.075,'#26241f');T.box(x0+.2,by-.07,zi-.01,.11,.025,.03,'#b9bdc0');T.box((x0+o.hx)/2,D.P[0][1]+.13,zi-.005,(o.hx-x0)*.7,.12,.05,'#35322d');o.t.add(new THREE.Mesh(T.geo(),mat()));
+   // cabin
+   const C=Dhancha(),P=D.P.map(p=>[p[0]<=x0+.03?D.r:p[0]-.012,p[1]]),zz=K.zs.map(z=>z-.09),n_=P.length,CL=i=>{const a=P[i],b=P[(i+1)%n_];return i===0?'#2b2926':i===n_-1?'#3b3833':a[1]<by-.05?'#1d1c1b':Math.abs(b[1]-a[1])<.12&&a[1]>by+.3?'#8f8b81':'#56666f'};
+   for(let i=0;i<n_;i++){const a=P[i],b=P[(i+1)%n_],za=zz[i],zb=zz[(i+1)%n_];C.quad([a[0],a[1],za],[b[0],b[1],zb],[b[0],b[1],-zb],[a[0],a[1],-za],CL(i))}
+   {const at=y=>{let z=zz[0];for(let i=0;i<n_-1;i++){const a=P[i],b=P[i+1];if(y>=a[1]&&y<=b[1]&&b[1]>a[1])z=zz[i]+(zz[i+1]-zz[i])*(y-a[1])/(b[1]-a[1])}return-z+.004},lo=P.filter(p=>p[1]<by),hi=P.filter(p=>p[1]>=by),y=by-.01,xf=o.hx-.01;C.fan([...lo.map(p=>[p[0],p[1],at(p[1])]),[xf,y,at(y)],[D.r,y,at(y)]],'#4a4640');C.fan([[D.r,y,at(y)],[xf,y,at(y)],...hi.map(p=>[p[0],p[1],at(p[1])])],'#64757e')}
+   const J=this.J(n),sy=J.kool[1]-.13,seat=(x,z)=>{C.box(x+.06,sy-.07,z,.5,.16,.46,'#3f3d3b');C.box(x-.25,sy+.26,z,.13,.6,.44,'#454341',.2);C.box(x-.36,sy+.66,z,.09,.17,.24,'#3a3836',.2)};seat(J.kool[0],S[2]);seat(J.kool[0],-S[2]);if(D.r<J.kool[0]-.8)C.box(D.r+.2,sy-.02,0,.4,.3,1.05,'#3f3d3b');
+   const h=J.haath,dx=o.hx-.02;C.box(dx-.12,by-.09,0,.26,.24,(K.zs[1]-.1)*2,'#23211f');C.box(dx-.23,by+.02,S[2],.16,.1,.36,'#1b1a19');o.g.add(new THREE.Mesh(C.geo(),mat()));const w=new THREE.Mesh(new THREE.TorusGeometry(.17,.014,6,22),new THREE.MeshStandardMaterial({color:'#17181a',roughness:.6}));w.position.set(h[0]+.03,h[1]-.01,S[2]);w.rotation.set(0,Math.PI/2,0);w.rotateX(-.42);o.g.add(w)}
+  for(const G of[o.g,o.t]){G.matrixAutoUpdate=false;G.visible=false;G.traverse(q=>{q.receiveShadow=true;q.frustumCulled=false});this.S.add(G)}return o}
+ band(){if(this.k){this.k.g.visible=this.k.t.visible=false;this.k=null}}
+ // body ban chuki (o.b mein), ab darwaza a radian khula
+ dikhao(o,a){if(this.k&&this.k!==o)this.band();this.k=o;const M=this.M,b=o.b,d=o.d;b.getMatrixAt(0,M);o.g.matrix.copy(M);o.g.matrixWorldNeedsUpdate=true;o.g.visible=true;M.multiply(this.A.makeTranslation(o.hx,0,o.hz)).multiply(this.B.makeRotationY(a)).multiply(this.A.makeTranslation(-o.hx,0,-o.hz));d.setMatrixAt(0,M);o.t.matrix.copy(M);o.t.matrixWorldNeedsUpdate=true;o.t.visible=true;d.n=1;for(const k of['iS','iT','iM','iN'])d[k].array.set(b[k].array)}}
+// ================= baithne ki harkat: haddiyon ka hisaab =================
+const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q4=()=>new THREE.Quaternion(),UP=V3(0,1,0),ZX=V3(0,0,1),XX=V3(1,0,0);
+export function baithna(L,seat,VEH){const J=L.J,nb=L.nb,PI=J.parent,ck=L.clips,av=J.av.h1,H=av.H.map(h=>V3(...h)),R=av.R.map(q=>new THREE.Quaternion(...q)),IR=R.map(q=>q.clone().invert()),off=H.map((h,j)=>PI[j]<0?null:h.clone().sub(H[PI[j]]).applyQuaternion(IR[PI[j]])),B=J.bones.reduce((o,n,i)=>(o[n]=i,o),{});
+ const loc=(f)=>{const o=[];for(let j=0;j<nb;j++){const k=(f*nb+j)*4;o.push(new THREE.Quaternion(L.Q[k],L.Q[k+1],L.Q[k+2],L.Q[k+3]).normalize())}return o},root=f=>V3(L.T[f*3],L.T[f*3+1],L.T[f*3+2]);
+ const fk=(l,T)=>{const q=[],p=[];for(let j=0;j<nb;j++){const a=PI[j];if(a<0){q.push(l[j].clone());p.push(T.clone())}else{q.push(q[a].clone().multiply(l[j]));p.push(off[j].clone().applyQuaternion(q[a]).add(p[a]))}}return{q,p}};
+ const I=loc(ck.idle[0]+4),It=root(ck.idle[0]+4),D=loc(ck.drive[0]),Dt=root(ck.drive[0]),Fi=fk(I,It),Fd=fk(D,Dt),nam=Object.keys(DAR),N=Math.ceil(TB*30)+1,F0=J.frames,F=N*nam.length,Q=new Int16Array((F0+F)*nb*4),TT=new Float32Array((F0+F)*3);Q.set(L.Q);TT.set(L.T);const K={};
+ // do haddi ka IK: jor a, mid b, sira c ko nishane t tak
+ const ik=(l,f,a,b,c,t,pole,w)=>{if(w<.001)return;const A=f.p[a],l1=off[b].length(),l2=off[c].length(),T=f.p[c].clone().lerp(t,w),d=T.clone().sub(A);let n=d.length();const mx=(l1+l2)*.985;if(n>mx){d.multiplyScalar(mx/n);n=mx}d.normalize();const x=(l1*l1-l2*l2+n*n)/(2*n),y=Math.sqrt(Math.max(0,l1*l1-x*x)),po=pole.clone().addScaledVector(d,-pole.dot(d)).normalize(),kn=A.clone().addScaledVector(d,x).addScaledVector(po,y),en=A.clone().addScaledVector(d,n),old=Q4().copy(f.q[c]),
+   qa=Q4().setFromUnitVectors(off[b].clone().applyQuaternion(f.q[a]).normalize(),kn.clone().sub(A).normalize());f.q[a].premultiply(qa);f.q[b].premultiply(qa);const qb=Q4().setFromUnitVectors(off[c].clone().applyQuaternion(f.q[b]).normalize(),en.clone().sub(kn).normalize());f.q[b].premultiply(qb);f.p[b]=kn;f.p[c]=en;l[a]=f.q[PI[a]].clone().invert().multiply(f.q[a]);l[b]=f.q[a].clone().invert().multiply(f.q[b]);l[c]=f.q[b].clone().invert().multiply(old);f.q[c]=old};
+ const rasta=(keys,t)=>{let i=0;while(i<keys.length-2&&t>keys[i+1][0])i++;const a=keys[i],b=keys[i+1],u=ss(t,a[0],b[0]);return a.slice(1).map((v,k)=>v+(b[k+1]-v)*u)};
+ nam.forEach((n,ni)=>{const d=DAR[n],S=seat[n],V=VEH(n),z0=V.wid/2,xh=Math.max(...d.P.map(q=>q[0])),xr=d.P[0][0],C=(x,y,z)=>V3(x-S[0],y,z-S[2]),sy=S[1],Hp=It.y,tr=n==='truck',kd=Dt.clone().add(V3(0,sy,0)),[mx,mz]=khara(n,V),mc=C(mx,0,mz),bx=S[0]+(tr?-.1:.04),oc=C(bx,0,z0+.27),st=tr?.72:0,
+   dfL=Fd.p[B['L Foot']].clone().add(V3(0,sy,0)),dfR=Fd.p[B['R Foot']].clone().add(V3(0,sy,0)),dhL=Fd.p[B['L Hand']].clone().add(V3(0,sy,0)),dhR=Fd.p[B['R Hand']].clone().add(V3(0,sy,0)),ay=.101,start=F0+ni*N,
+   // koolha: waqt, x,y,z, rukh(y), jhukao, karwat
+   kp=[[0,mc.x,Hp,mc.z,PI_/2,.02,0],[.32,mc.x+.02,Hp-.03,mc.z-.04,PI_/2,.16,0],[.78,mc.x-.03,Hp-.01,mc.z+.03,PI_/2-.15,.03,0],[1.06,oc.x,Hp-.05+st*.55,oc.z,.42,.16,0],[1.36,kd.x*.6+oc.x*.4-.02,(tr?kd.y+.16:Math.max(kd.y+.10,Math.min(Hp-.2,kd.y+.2))),kd.z+(oc.z-kd.z)*.42,.3,tr?.3:.62,.10],[1.62,kd.x-.01,kd.y+.02,kd.z+.03,.10,.24,.05],[1.86,kd.x,kd.y,kd.z,.04,.10,.13],[2.08,kd.x,kd.y,kd.z,0,.02,.03],[TB,kd.x,kd.y,kd.z,0,0,0]];
+  const stepL=[[0,mc.x-.10,ay,mc.z+.0],[.72,mc.x-.10,ay,mc.z+.0],[.92,oc.x+.04,ay+st,oc.z-.12]],stepR=[[0,mc.x+.10,ay,mc.z+.02],[.86,mc.x+.10,ay,mc.z+.02],[1.06,oc.x+.02,ay,oc.z+.10]],arc=(t,a,b,h)=>t>a&&t<b?Math.sin((t-a)/(b-a)*PI_)*h:0;
+  for(let i=0;i<N;i++){const t=Math.min(TB,i/30),w=ss(t,.98,1.6),l=I.map((q,j)=>q.clone().slerp(D[j],j===0?w:w)),[px,py,pz,yw,ln,rl]=rasta(kp,t);
+   const g=Q4().setFromAxisAngle(UP,yw);l[0].premultiply(g);const T=V3(px,py,pz);let f=fk(l,T);
+   // reerh ka jhukao: apne rukh ke hisab se aage, aur bahar ki taraf karwat
+   const fwd=V3(0,0,1).applyQuaternion(g),bend=Q4().setFromAxisAngle(fwd,-ln*.5),bend2=Q4().setFromAxisAngle(fwd,-ln*.3),kar=Q4().setFromAxisAngle(XX,rl);
+   for(const[j,q]of[[B.Spine,bend],[B.Spine1,bend2],[B.Spine2,bend2],[B.Spine,kar]]){l[j]=f.q[PI[j]].clone().invert().multiply(q).multiply(f.q[PI[j]]).multiply(l[j]);f=fk(l,T)}
+   {const j=B.Head,q=Q4().setFromAxisAngle(fwd,ln*.75);l[j]=f.q[PI[j]].clone().invert().multiply(q).multiply(f.q[j]);f=fk(l,T)}
+   // taangein (Spine se juri hain, is liye reerh ke baad)
+   const faL=V3(...rasta(stepL,Math.min(t,.92))),faR=V3(...rasta(stepR,Math.min(t,1.06)));faL.y+=arc(t,.72,.92,.07);faR.y+=arc(t,.86,1.06,.07);const uL=ss(t,1.0,1.38),uR=ss(t,1.5,1.9);faL.lerp(dfL,uL);faR.lerp(dfR,uR);faL.y+=arc(t,1.0,1.38,tr?.12:.24);faR.y+=arc(t,1.5,1.9,tr?.2:.22);
+   const ag=XX.clone().applyQuaternion(g),pu=ag.clone().multiplyScalar(1).add(V3(0,w*1.1,0)),fw=(j,u)=>g.clone().multiply(Fi.q[j]).slerp(Fd.q[j],u);
+   const fq=[fw(B['L Foot'],uL),fw(B['R Foot'],uR)];ik(l,f,B['L Thigh'],B['L Calf'],B['L Foot'],faL,pu.clone().add(V3(0,0,-.12)),1);ik(l,f,B['R Thigh'],B['R Calf'],B['R Foot'],faR,pu.clone().add(V3(0,0,.12)),1);
+   [['L Foot','L Calf',0],['R Foot','R Calf',1]].forEach(([a,b,k])=>{l[B[a]]=f.q[B[b]].clone().invert().multiply(fq[k])});f=fk(l,T);
+   // haath: handle, steering, phir andar se darwaza khenchna
+   const an=zawiya(t),hz=z0-.03,rh=xh-xr-.13,hb=C(xh-rh*Math.cos(an),d.h,hz+rh*Math.sin(an)+.05),ri=.46,hi=C(xh-ri*Math.cos(an),(d.K?d.K[0][1]-.09:1.45),hz+ri*Math.sin(an)-.15),wO=ss(t,.08,.3)*(1-ss(t,.72,.95)),wI=ss(t,1.5,1.72)*(1-ss(t,2.02,2.2)),wS=ss(t,1.18,1.5);
+   const hands=(s,tg,pl,w_)=>{ik(l,f,B[s+' UpperArm'],B[s+' Forearm'],B[s+' Hand'],tg,pl,w_);f=fk(l,T)},nec=ag.clone().multiplyScalar(-.5).add(V3(0,-1,0));
+   hands('L',dhL,nec.clone().add(V3(0,0,-.5)),wS*(1-ss(t,1.9,2.1)));hands('R',hb,nec.clone().add(V3(0,0,.2)),wO);hands('R',hi,nec.clone().add(V3(0,0,.5)),wI);
+   const o=(start+i)*nb*4;for(let j=0;j<nb;j++){const q=l[j].normalize();Q[o+j*4]=Math.round(q.x*32767);Q[o+j*4+1]=Math.round(q.y*32767);Q[o+j*4+2]=Math.round(q.z*32767);Q[o+j*4+3]=Math.round(q.w*32767)}TT[(start+i)*3]=T.x;TT[(start+i)*3+1]=T.y;TT[(start+i)*3+2]=T.z}
+  ck['b_'+n]=[start,N,30];K[n]={kool:[S[0]+Dt.x,sy+Dt.y,S[2]+Dt.z],haath:[S[0]+dhL.x,dhL.y,S[2]],q:t=>{const v=rasta(kp,t);return[v[0]+S[0],v[2]+S[2]]}}});
+ L.Q=Q;L.T=TT;J.frames=F0+F;L.bz=F;return K}
+const PI_=Math.PI;
