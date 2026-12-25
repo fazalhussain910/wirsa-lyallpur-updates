@@ -1,0 +1,49 @@
+// Jism ki satah aur haath paon ka IK: gale lagte waqt haath kamar ke upar tikte hain, andar nahi jate.
+import * as THREE from 'three';
+const V3=THREE.Vector3,Qn=THREE.Quaternion,PI=Math.PI,NS=9,NA=20,cl=(x,a,b)=>Math.min(b,Math.max(a,x));
+const a=new V3,b=new V3,c=new V3,d=new V3,e=new V3,f=new V3,q1=new Qn,m1=new THREE.Matrix4,m2=new THREE.Matrix4;
+// asli mesh se: har oonchai aur har taraf jism kitna mota hai (bind haalat mein)
+export function naap(Z){if(Z.v.naap)return Z.v.naap;const g=Z.v.G[0].attributes,P=g.position,I=g.bI,W=g.bW,B=Z.L.J.bones,H=Z.m.H,y0=H[0][1]-.04,y1=H[B.indexOf('Neck')][1]+.02,ok=B.map(n=>/^(Pelvis|Spine\d?|Neck|[LR] Clavicle)$/.test(n)?1:/UpperArm/.test(n)?2:0);
+ const cx=H[B.indexOf('Spine1')][0],mk=()=>[...Array(NS)].map(()=>new Float32Array(NA)),R=[mk(),mk()];
+ for(let i=0;i<P.count;i++){let bi=0;for(let k=1;k<4;k++)if(W.getComponent(i,k)>W.getComponent(i,bi))bi=k;const o=ok[I.getComponent(i,bi)];if(!o)continue;const x=P.getX(i)-cx,y=P.getY(i),z=P.getZ(i),s=(y-y0)/(y1-y0)*(NS-1);if(s<-.6||s>NS-.4||Math.abs(z)>.25)continue;const r=Math.hypot(x,z),an=((Math.atan2(z,x)/(2*PI)*NA)%NA+NA)%NA;for(const j of[Math.floor(an),Math.ceil(an)%NA])for(const t of[Math.floor(s),Math.ceil(s)])if(t>=0&&t<NS)for(let k=o-1;k<2;k++)R[k][t][j]=Math.max(R[k][t][j],r)}
+ for(const T of R)for(let t=0;t<NS;t++)for(let j=0;j<NA;j++)if(T[t][j]<.05){let s=0,n=0;for(let u=1;u<5;u++)for(const w of[j-u,j+u]){const v=T[t][(w+NA)%NA];if(v>.05){s+=v;n++}}T[t][j]=n?s/n:.13}
+ return Z.v.naap={R,cx,y0,y1,b:['Spine2','Spine1','Spine','Pelvis'].map(n=>B.indexOf(n))}}
+const rad=(N,k,y,an)=>{const s=cl((y-N.y0)/(N.y1-N.y0)*(NS-1),0,NS-1.001),i=s|0,w=s-i,u=((an/(2*PI)*NA)%NA+NA)%NA,j=u|0,v=u-j,j1=(j+1)%NA,T=N.R[k];return(T[i][j]*(1-v)+T[i][j1]*v)*(1-w)+(T[i+1][j]*(1-v)+T[i+1][j1]*v)*w};
+const aage=(D,j,p,o)=>{const i=j*12;return o.set(D[i]*p.x+D[i+1]*p.y+D[i+2]*p.z+D[i+3],D[i+4]*p.x+D[i+5]*p.y+D[i+6]*p.z+D[i+7],D[i+8]*p.x+D[i+9]*p.y+D[i+10]*p.z+D[i+11])},
+ rukh=(D,j,p,o)=>{const i=j*12;return o.set(D[i]*p.x+D[i+1]*p.y+D[i+2]*p.z,D[i+4]*p.x+D[i+5]*p.y+D[i+6]*p.z,D[i+8]*p.x+D[i+9]*p.y+D[i+10]*p.z)},
+ ulta=(D,j,p,o)=>{const i=j*12,x=p.x-D[i+3],y=p.y-D[i+7],z=p.z-D[i+11];return o.set(D[i]*x+D[i+4]*y+D[i+8]*z,D[i+1]*x+D[i+5]*y+D[i+9]*z,D[i+2]*x+D[i+6]*y+D[i+10]*z)};
+// Zinda A ke model se Zinda B ke model mein
+const AB=(A,B,p,o)=>{const s=A.s0/B.s0,ca=Math.cos(A.h),sa=Math.sin(A.h),cb=Math.cos(B.h),sb=Math.sin(B.h),X=(p.x*ca-p.z*sa)*A.s0+A.x-B.x,Y=p.y*A.s0+A.y-B.y,Z=(p.x*sa+p.z*ca)*A.s0+A.z-B.z;return o.set((X*cb+Z*sb)/B.s0,Y/B.s0,(-X*sb+Z*cb)/B.s0)};
+const vAB=(A,B,p,o)=>{const u=A.h-B.h,cu=Math.cos(u),su=Math.sin(u);return o.set(p.x*cu-p.z*su,p.y,p.x*su+p.z*cu)};
+// nuqta kitna andar hai (model B mein), k: 0 dhar, 1 dhar + kandhe
+export function andar(B,p,k){const N=naap(B),D=B.v.B.D;for(let i=0;i<4;i++){ulta(D,N.b[i],p,e);const lo=i===0?N.y0+(N.y1-N.y0)*.56:i===1?N.y0+(N.y1-N.y0)*.36:i===2?N.y0+(N.y1-N.y0)*.18:-9;if(e.y>=lo||i===3){if(e.y>N.y1+.05||e.y<N.y0-.1)return-1;const x=e.x-N.cx;return rad(N,k,e.y,Math.atan2(e.z,x))-Math.hypot(x,e.z)}}return-1}
+// B ki satah ka nuqta: th zaviya (0 samne, PI kamar), fy oonchai 0..1
+export function satah(B,th,fy,k,gap,P,Nn,Tn){const N=naap(B),y=N.y0+(N.y1-N.y0)*fy,j=N.b[fy>.56?0:fy>.36?1:fy>.18?2:3],r=rad(N,k,y,th)+gap,r2=rad(N,k,y,th+.12)+gap;d.set(N.cx+Math.cos(th)*r,y,Math.sin(th)*r);aage(B.v.B.D,j,d,P);f.set(N.cx+Math.cos(th+.12)*r2,y,Math.sin(th+.12)*r2).sub(d).normalize();rukh(B.v.B.D,j,f,Tn);d.set(f.z,0,-f.x);rukh(B.v.B.D,j,d,Nn);return P}
+// do haddi ka IK. Z.q/Z.p model mein. pol: kohni kis taraf
+export function ik2(Z,ia,ib,ic,T,B1){const A=Z.p[ia],B=Z.p[ib],C=Z.p[ic];
+ a.copy(B).sub(A);b.copy(B1).sub(A);q1.setFromUnitVectors(a.normalize(),b.normalize());mor(Z,ia,q1,A);
+ a.copy(Z.p[ic]).sub(Z.p[ib]);b.copy(T).sub(Z.p[ib]);q1.setFromUnitVectors(a.normalize(),b.normalize());mor(Z,ib,q1,Z.p[ib])}
+const _o=new V3;export function mor(Z,i,q,O){_o.copy(O);const P=Z.P;const S=Z.bache||(Z.bache=P.map((_,r)=>P.map((_,j)=>{for(let x=j;x>=0;x=P[x])if(x===r)return j;return-1}).filter(x=>x>=0)));for(const j of S[i]){Z.q[j].premultiply(q);Z.p[j].sub(_o).applyQuaternion(q).add(_o)}}
+const dir=new V3,u=new V3,w=new V3,E=new V3,T=new V3,Nn=new V3,Tn=new V3,t1=new V3,t2=new V3,F=new V3;
+const kohni=(A,Tt,l1,l2,sw,ref,out)=>{dir.copy(Tt).sub(A);let L=dir.length();const M=(l1+l2)*.992;dir.multiplyScalar(1/L);if(L>M)L=M;const x=(l1*l1-l2*l2+L*L)/(2*L),h=Math.sqrt(Math.max(0,l1*l1-x*x));u.copy(ref).addScaledVector(dir,-ref.dot(dir)).normalize();w.crossVectors(dir,u);return out.copy(A).addScaledVector(dir,x).addScaledVector(u,Math.cos(sw)*h).addScaledVector(w,Math.sin(sw)*h)};
+// g:{q:Zinda B, L:[th,fy,over], R:[th,fy,over], thap}
+export function gale(Z,g,dt,kat){const B=g.q;if(!B||B.x===undefined)return;B.s0=B.s0||1;const J=Z.L.J.bones;Z.gl=Z.gl&&!kat?Z.gl:{L:null,R:null,k:kat?1:0};Z.gl.k=Math.min(1,Z.gl.k+dt/.5);const k0=Z.gl.k;
+ for(const s of['L','R']){const cf=g[s];if(!cf)continue;const ia=J.indexOf(s+' UpperArm'),ib=J.indexOf(s+' Forearm'),ic=J.indexOf(s+' Hand'),ifg=J.indexOf(s+' Finger2'),l1=Z.p[ia].distanceTo(Z.p[ib]),l2=Z.p[ib].distanceTo(Z.p[ic]),[th0,fy,ov]=cf,sg=s==='L'?1:-1;
+  // saamne khare bande ki kis taraf se bazu guzrega (B ke model mein z ka nishan)
+  AB(Z,B,Z.p[ia],t1);const sd=Math.sign(t1.z)||1,rf=new V3(-.15,ov?.1:-.75,s==='L'?-1:1),ref=rf.normalize();
+  const jaanch=(th,sw)=>{satah(B,sd*th,fy,0,.02,T,Nn,Tn);AB(B,Z,T,T);kohni(Z.p[ia],T,l1,l2,sw,ref,E);let m=0;const L=Z.p[ia].distanceTo(T);if(L>(l1+l2)*.99)m+=(L-(l1+l2)*.99)*3;for(const[x,y,n,r]of[[Z.p[ia],E,3,.03],[E,T,4,.012]])for(let i=1;i<=n;i++){t1.copy(x).lerp(y,i/(n+(x===E?.6:0)));AB(Z,B,t1,t2);const p=andar(B,t2,ov?1:0)+r;if(p>0)m+=p;const o=andar(Z,t1,0)+.03;if(o>0&&x===E)m+=o*.5}return m};
+  let best=1e9,bt=th0,bs=0;for(let th=th0;th>.7;th-=.12){for(let i=-4;i<=4;i++){const sw=i*.2,c0=jaanch(th,sw)+Math.abs(sw)*.012+(th0-th)*.085;if(c0<best){best=c0;bt=th;bs=sw}}}
+  let S=Z.gl[s];if(!S)S=Z.gl[s]={t:bt,s:bs};const r=1-Math.exp(-dt*5);S.t+=(bt-S.t)*r;S.s+=(bs-S.s)*r;const tp=g.thap&&s===g.thap?Math.max(0,Math.sin(Z.T*6.6))*.03*(Math.sin(Z.T*1.1)>-.2?1:0):0;
+  satah(B,sd*S.t,fy+(g.thap?0:Math.sin(Z.T*.9)*.012),0,.02+tp,T,Nn,Tn);AB(B,Z,T,T);if(k0<1){const e=k0*k0*(3-2*k0);T.lerpVectors(Z.p[ic],T,e)}kohni(Z.p[ia],T,l1,l2,S.s,ref,E);ik2(Z,ia,ib,ic,T,E);
+  // hatheli jism ki taraf, ungliyan ghoom kar aage
+  vAB(B,Z,Nn,Nn);vAB(B,Z,Tn,F);F.multiplyScalar(sd);F.y+=ov?-.1:.22;const H=Z.m.H,fb=new V3(...H[ifg]).sub(new V3(...H[ic])).normalize(),nb=new V3(0,-1,0).addScaledVector(fb,fb.y).normalize();Nn.negate();F.addScaledVector(Nn,-F.dot(Nn)).normalize();m1.makeBasis(F,Nn,t1.crossVectors(F,Nn));m2.makeBasis(fb,nb,t2.crossVectors(fb,nb)).invert();m1.multiply(m2);const qt=new Qn().setFromRotationMatrix(m1).multiply(Z.IR[ic].clone().invert()),q0=Z.q[ic].clone();if(k0<1)qt.slerpQuaternions(q0,qt.clone(),k0);mor(Z,ic,qt.multiply(q0.invert()),Z.p[ic]);
+  // ungliyan jism ke gird halki si muRti hain
+  const i2=J.indexOf(s+' Finger21'),mR=(j,j2,k)=>{t1.copy(Z.p[j2]).sub(Z.p[j]).normalize();t2.copy(F).multiplyScalar(Math.cos(k)).addScaledVector(Nn,Math.sin(k)).normalize();q1.setFromUnitVectors(t1,t2);if(k0<1)q1.slerp(_i,1-k0);mor(Z,j,q1,Z.p[j])};mR(ifg,i2,g.muR??.42);q1.setFromAxisAngle(t1.crossVectors(F,Nn).normalize(),(g.muR??.42)*.9*k0);mor(Z,i2,q1,Z.p[i2])}}
+const _i=new Qn;
+// paon ya haath ko duniya ke nuqte par le jao: o={'R Foot':[x,y,z,wazan]}
+const CH={Hand:[' UpperArm',' Forearm',' Hand'],Foot:[' Thigh',' Calf',' Foot']};
+export function tika(Z,o){const J=Z.L.J.bones,co=Math.cos(Z.h),si=Math.sin(Z.h);for(const n in o){const[s,t]=n.split(' '),[ia,ib,ic]=CH[t].map(x=>J.indexOf(s+x)),g=o[n],k=g[3]??1;if(k<=0)continue;const X=(g[0]-Z.x)/Z.s0,Y=(g[1]-Z.y)/Z.s0,W=(g[2]-Z.z)/Z.s0;T.set(X*co+W*si,Y,-X*si+W*co);T.lerpVectors(Z.p[ic],T,k);const l1=Z.p[ia].distanceTo(Z.p[ib]),l2=Z.p[ib].distanceTo(Z.p[ic]);const ref=t==='Foot'?t1.set(1,.15,0).clone():t1.set(-.2,-1,s==='L'?-.5:.5).clone(),q0=Z.q[ic].clone();kohni(Z.p[ia],T,l1,l2,0,ref,E);ik2(Z,ia,ib,ic,T,E);const q9=q0.multiply(Z.q[ic].clone().invert());mor(Z,ic,q9,Z.p[ic]);if(g[4])mutthi(Z,s,g[4],g[5],g[6]??.5,k)}}
+const F2=new V3,N2=new V3;
+export function mutthi(Z,s,Fw,Nw,muR,k){const J=Z.L.J.bones,ic=J.indexOf(s+' Hand'),i1=J.indexOf(s+' Finger2'),i2=J.indexOf(s+' Finger21'),co=Math.cos(Z.h),si=Math.sin(Z.h),md=(a,o)=>o.set(a[0]*co+a[2]*si,a[1],-a[0]*si+a[2]*co).normalize(),H=Z.m.H;md(Fw,F2);md(Nw,N2);F2.addScaledVector(N2,-F2.dot(N2)).normalize();const fb=new V3(...H[i1]).sub(new V3(...H[ic])).normalize(),nb=new V3(0,-1,0).addScaledVector(fb,fb.y).normalize();m1.makeBasis(F2,N2,t1.crossVectors(F2,N2));m2.makeBasis(fb,nb,t2.crossVectors(fb,nb)).invert();m1.multiply(m2);const q0=Z.q[ic].clone(),qt=new Qn().setFromRotationMatrix(m1).multiply(Z.IR[ic].clone().invert());if(k<1)qt.slerpQuaternions(q0,qt.clone(),k);mor(Z,ic,qt.multiply(q0.invert()),Z.p[ic]);const ax=new V3().crossVectors(F2,N2).normalize();q1.setFromAxisAngle(ax,muR*.55*k);mor(Z,i1,q1,Z.p[i1]);q1.setFromAxisAngle(ax,muR*.8*k);mor(Z,i2,q1,Z.p[i2])}
+// haath ki jagah aur rukh (duniya mein): W kalai, F ungliyan, N hatheli
+export function haathRukh(Z,s,o){const J=Z.L.J.bones,ic=J.indexOf(s+' Hand'),i1=J.indexOf(s+' Finger2'),H=Z.m.H,co=Math.cos(Z.h),si=Math.sin(Z.h),dn=v=>{const x=v.x*co-v.z*si,z=v.x*si+v.z*co;v.x=x;v.z=z;return v},fb=new V3(...H[i1]).sub(new V3(...H[ic])).normalize(),nb=new V3(0,-1,0).addScaledVector(fb,fb.y).normalize(),q=Z.q[ic].clone().multiply(Z.IR[ic]);o.F=dn(fb.applyQuaternion(q));o.N=dn(nb.applyQuaternion(q));o.W=dn(Z.p[ic].clone().multiplyScalar(Z.s0)).add(new V3(Z.x,Z.y,Z.z));return o}

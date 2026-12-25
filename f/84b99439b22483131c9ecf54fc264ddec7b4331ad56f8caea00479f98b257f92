@@ -1,0 +1,109 @@
+// Halki roshni: poore PBR ki jagah sasta hisaab (dhoop + saaya + aasman ka rang + sheeshe ki chamak). Kamzor card aur phone ke liye.
+import * as THREE from 'three';
+// Ultra/Cinematic ke asar ka darwaza (asar.js). p null = band
+export const UC={p:null},UCU={uUC:{value:0},uEn:{value:new THREE.Color('#d6cbb6')},uDy:{value:1}};
+const K=THREE.ShaderChunk,w=(k,lite)=>{K[k]='#ifdef LITE\n'+lite+'\n#else\n'+K[k]+'\n#endif\n'};
+// saaya: 16 ki jagah sirf 4 nuqte (naram kinara phir bhi rehta hai)
+K.shadowmap_pars_fragment+=`
+#if defined(LITE)&&defined(USE_SHADOWMAP)
+float liteSh(sampler2D m,vec2 s,float b,vec4 c){c.z+=b;if(c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.)return 1.;vec2 p=c.xy*s-.5,f=fract(p);ivec2 i=ivec2(floor(p));vec4 k=step(vec4(c.z),vec4(unpackRGBAToDepth(texelFetch(m,i,0)),unpackRGBAToDepth(texelFetch(m,i+ivec2(1,0),0)),unpackRGBAToDepth(texelFetch(m,i+ivec2(0,1),0)),unpackRGBAToDepth(texelFetch(m,i+ivec2(1,1),0))));vec2 e=mix(k.xz,k.yw,f.x);return mix(e.x,e.y,f.y);}
+// 3x3 naram kinara: seerhi jaise saaye nahi
+float liteSh3(sampler2D m,vec2 s,float b,vec4 c){c.z+=b;if(c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.)return 1.;vec2 p=c.xy*s-.5,f=fract(p);ivec2 i=ivec2(floor(p));float r=0.;vec4 wx=vec4(1.-f.x,2.-f.x,1.+f.x,f.x),wy=vec4(1.-f.y,2.-f.y,1.+f.y,f.y);float z=c.z;
+#define LS(x,y) step(z,unpackRGBAToDepth(texelFetch(m,i+ivec2(x,y),0)))
+r+=wy.y*(wx.y*LS(0,0)+wx.z*LS(1,0))+wy.z*(wx.y*LS(0,1)+wx.z*LS(1,1));if(r<.001||r>8.999){float q=LS(-1,-1)+LS(2,2)+LS(-1,2)+LS(2,-1);if(r<.001&&q<.5)return 0.;if(r>8.999&&q>3.5)return 1.;}
+r+=wy.x*(wx.x*LS(-1,-1)+wx.y*LS(0,-1)+wx.z*LS(1,-1)+wx.w*LS(2,-1))+wy.y*(wx.x*LS(-1,0)+wx.w*LS(2,0))+wy.z*(wx.x*LS(-1,1)+wx.w*LS(2,1))+wy.w*(wx.x*LS(-1,2)+wx.y*LS(0,2)+wx.z*LS(1,2)+wx.w*LS(2,2));return r/16.;}
+#ifdef LITEM
+#define LSH liteSh
+#else
+#define LSH liteSh3
+#endif
+#endif
+`;
+// GGSS kam nuqton par banata hai, is liye tasveerein ek darja tez parhi jati hain (waqt wali yaad unhein jor deti hai)
+K.common+='\n#ifdef LITEM\n#define GGB 0.\n#define GGG 1.\n#else\n#define GGB 0.\n#define GGG 1.\n#endif\n';K.map_fragment=K.map_fragment.replace('texture2D( map, vMapUv )','texture2D( map, vMapUv, GGB )');K.normal_fragment_maps=K.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )','texture2D( normalMap, vNormalMapUv, GGB )');
+// phone: ubhar aur chamak ki tasveerein nahi parhni
+for(const k of['normal_fragment_maps','roughnessmap_fragment','metalnessmap_fragment'])K[k]='#ifdef LITEM\n'+{normal_fragment_maps:'',roughnessmap_fragment:'float roughnessFactor=roughness;',metalnessmap_fragment:'float metalnessFactor=metalness;'}[k]+'\n#else\n'+K[k]+'\n#endif\n';
+// kharab normal (sifar ya NaN) kaale daagh na banaye
+K.normal_fragment_maps+='\n{float q_=dot(normal,normal);if(isnan(q_)||!(q_>.2&&q_<5.))normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);}\n';
+w('lights_physical_fragment','');w('lights_fragment_maps','');w('lights_fragment_end','');
+w('lights_fragment_begin',`{vec3 Vd=normalize(vViewPosition),wN=inverseTransformDirection(normal,viewMatrix);
+ float rg=clamp(roughnessFactor,.05,1.),mt=clamp(metalnessFactor,0.,1.);vec3 dc=diffuseColor.rgb*(1.-mt*.75);
+ vec3 amb=wN.y>0.?mix(LITE_M,LITE_U,wN.y):mix(LITE_M,LITE_D,-wN.y);amb+=LITE_S*max(0.,dot(wN,LITE_V))*max(0.,dot(wN,LITE_V));
+ reflectedLight.indirectDiffuse+=dc*amb;
+ #if NUM_DIR_LIGHTS>0
+ vec3 L=directionalLights[0].direction;float nl=dot(normal,L);if(nl>0.){float sh=1.;
+ #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0
+ if(receiveShadow)sh=LSH(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,vDirectionalShadowCoord[0]);
+ #endif
+ vec3 e=directionalLights[0].color*(nl*sh);reflectedLight.directDiffuse+=e*dc*RECIPROCAL_PI;
+ float nh=max(0.,dot(normal,normalize(L+Vd))),p=exp2(11.*(1.-rg));reflectedLight.directSpecular+=e*mix(vec3(.04),diffuseColor.rgb,mt)*pow(nh,p)*(p+8.)*.0398;}
+ #endif
+ if(rg<.6){vec3 rf=inverseTransformDirection(reflect(-Vd,normal),viewMatrix);float fr=mix(.04,.7,mt)+.8*pow(1.-max(0.,dot(normal,Vd)),4.);vec3 sk=rf.y>0.?mix(LITE_M*1.5,LITE_U*1.25,sqrt(rf.y)):LITE_D*.8;
+ #ifndef LITEM
+ {float hz=smoothstep(.10,.30,rf.y+.05*sin(atan(rf.z,rf.x)*9.));vec3 k2=rf.y>0.?mix(vec3(.27,.235,.20)*(.8+.4*step(.5,fract(rf.y*14.))*step(rf.y,.22)),mix(vec3(1.1,1.12,1.15),vec3(.62,.80,1.12),sqrt(rf.y)),hz):vec3(.17,.155,.14);sk=mix(k2,sk,smoothstep(.12,.42,rg));if(rg<.095&&mt<.1){fr=.34+.6*pow(1.-max(0.,dot(normal,Vd)),3.);reflectedLight.directDiffuse*=.4;reflectedLight.indirectDiffuse*=.4;}}
+ #endif
+reflectedLight.indirectSpecular+=sk*fr*(1.-rg/.6)*mix(vec3(1.),diffuseColor.rgb*1.6,mt);}}`);
+const DF={LITE:'',LITE_U:'vec3(.92,.99,1.16)',LITE_M:'vec3(.64,.635,.64)',LITE_D:'vec3(.33,.29,.24)',LITE_S:'vec3(.24,.18,.11)',LITE_V:'vec3(-.6,.3,.74)'};
+export const liteDef=DF,phoneLite=()=>{DF.LITEM=''};let on=null;
+export function setLite(S,v){v=v||'LITEM'in DF;if(on===v)return;on=v;const seen=new Set();S.traverse(o=>{for(const m of o.material?[].concat(o.material):[]){if(!m.isMeshStandardMaterial||seen.has(m))continue;seen.add(m);if('LITEM'in DF)m.normalMap=m.roughnessMap=m.metalnessMap=null;m.defines=m.defines||{};if(v)Object.assign(m.defines,DF);else for(const k in DF)delete m.defines[k];m.needsUpdate=true}})}
+// Halka FXAA: laptop par MSAA ki jagah. Bani hui tasveer uthao, sirf kinaray naram karo.
+let FQ=null;
+export function fxaa(R){const v=R.getDrawingBufferSize(new THREE.Vector2());if(!FQ){const m=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{t:{value:null},p:{value:new THREE.Vector2()}},vertexShader:'in vec3 position;out vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
+ fragmentShader:`precision highp float;in vec2 u;out vec4 o;uniform sampler2D t;uniform vec2 p;const vec3 L=vec3(.299,.587,.114);
+void main(){vec3 m=textureLod(t,u,0.).rgb;float a=dot(textureLod(t,u+vec2(-p.x,-p.y),0.).rgb,L),b=dot(textureLod(t,u+vec2(p.x,-p.y),0.).rgb,L),c=dot(textureLod(t,u+vec2(-p.x,p.y),0.).rgb,L),d=dot(textureLod(t,u+p,0.).rgb,L),e=dot(m,L),lo=min(e,min(min(a,b),min(c,d))),hi=max(e,max(max(a,b),max(c,d)));vec2 w=u-.5;float vg=1.-dot(w,w)*.42;o=vec4(m*vg,1.);if(hi-lo<max(.045,hi*.11))return;
+vec2 r=vec2(-((a+b)-(c+d)),(a+c)-(b+d));float q=max((a+b+c+d)*.03125,.0078),k=1./(min(abs(r.x),abs(r.y))+q);r=clamp(r*k,-8.,8.)*p;vec3 A=.5*(textureLod(t,u-r/6.,0.).rgb+textureLod(t,u+r/6.,0.).rgb),B=A*.5+.25*(textureLod(t,u-r*.5,0.).rgb+textureLod(t,u+r*.5,0.).rgb);float l=dot(B,L);o.rgb=(l<lo||l>hi?A:B)*vg;}`}),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));const q=new THREE.Mesh(g,m);q.frustumCulled=false;const S=new THREE.Scene();S.add(q);FQ={S,m,c:new THREE.Camera(),t:null}}
+ if(!FQ.t||FQ.t.image.width!==v.x||FQ.t.image.height!==v.y){FQ.t?.dispose();FQ.t=new THREE.FramebufferTexture(v.x,v.y);FQ.t.minFilter=FQ.t.magFilter=THREE.LinearFilter;FQ.m.uniforms.t.value=FQ.t;FQ.m.uniforms.p.value.set(1/v.x,1/v.y)}
+ R.copyFramebufferToTexture(FQ.t);const ac=R.autoClear,n=R.info.render.calls,tr=R.info.render.triangles;R.autoClear=false;const sa=R.shadowMap.autoUpdate;R.render(FQ.S,FQ.c);R.autoClear=ac;R.info.render.calls=n;R.info.render.triangles=tr}
+
+// GGSS (Ghanta Ghar Super Sampling): apna chota "DLSS jaisa" qadam. Scene kam nuqton par banta hai, phir kinaron ka rukh dekh kar bari, saaf aur tez tasveer. Har card par chalta hai.
+let GQ=null;let GX=null;export function ggss(R,w,h,ph,tex,fx){const G0=GQ;if(fx)GQ=GX;if(!GQ){const m=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{t:{value:null},s:{value:new THREE.Vector2()}},vertexShader:'in vec3 position;out vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
+ fragmentShader:(ph?'#define PH\n':'')+(fx?'#define FX\n':'')+`precision highp float;in vec2 u;out vec4 o;uniform sampler2D t;uniform vec2 s;const vec3 L=vec3(.299,.587,.114);
+#ifdef FX
+uniform sampler2D xa,xb;uniform highp sampler2D xd;uniform vec2 ar;uniform mat4 pi;uniform vec3 sv;
+#endif
+void main(){vec2 p=1./s;
+#ifdef PH
+vec3 m=textureLod(t,u,0.).rgb;
+#else
+vec2 q=u*s,c=floor(q-.5)+.5,f=q-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2,b=(c+w2/w)*p,e0=(c-1.)*p,e3=(c+2.)*p;vec3 m=(textureLod(t,vec2(b.x,e0.y),0.).rgb*w.x*w0.y+textureLod(t,vec2(e0.x,b.y),0.).rgb*w0.x*w.y+textureLod(t,b,0.).rgb*w.x*w.y+textureLod(t,vec2(e3.x,b.y),0.).rgb*w3.x*w.y+textureLod(t,vec2(b.x,e3.y),0.).rgb*w.x*w3.y)/(w.x*w0.y+w0.x*w.y+w.x*w.y+w3.x*w.y+w.x*w3.y);
+#endif
+vec2 d=p*.75;vec3 A=textureLod(t,u+vec2(-d.x,-d.y),0.).rgb,B=textureLod(t,u+vec2(d.x,-d.y),0.).rgb,D=textureLod(t,u+vec2(-d.x,d.y),0.).rgb,E=textureLod(t,u+d,0.).rgb,lo=min(min(A,B),min(D,E)),hi=max(max(A,B),max(D,E)),av=(A+B+D+E)*.25;float a=dot(A,L),b2=dot(B,L),c2=dot(D,L),e=dot(E,L),mn=min(min(a,b2),min(c2,e)),mx=max(max(a,b2),max(c2,e)),k=mx-mn;
+vec3 x=m;if(k>max(.05,mx*.13)){vec2 r=vec2(-((a+b2)-(c2+e)),(a+c2)-(b2+e));r/=max(length(r),1e-4);float g=abs(r.x)>abs(r.y)?abs(r.x):abs(r.y);r*=p*1.15/g;vec3 F=.5*(textureLod(t,u-r*.5,0.).rgb+textureLod(t,u+r*.5,0.).rgb);x=mix(m,F,.62*smoothstep(.13,.4,k/max(mx,.05)));}
+x+=(x-av)*SHP;x=clamp(x,min(lo,m)-.012,max(hi,m)+.012);
+#ifdef FX
+// konon ka saaya, chamak, door ki dhund aur rang: sab ek hi qadam mein
+{x=max(x,0.);vec3 h=x*x;float A=textureLod(xa,u+.5*ar,0.).r,z0=textureLod(xd,u,0.).r;h*=mix(A,1.,smoothstep(.5,1.1,dot(h,L)));h+=textureLod(xb,u,0.).rgb*.16;vec4 q=pi*vec4(vec3(u,z0)*2.-1.,1.);vec3 v=normalize(q.xyz/q.w);float ds=z0>.99999?160.:-q.z/q.w,g=max(0.,dot(v,sv));h=mix(h,h*vec3(.94,.985,1.06),smoothstep(25.,140.,ds)*.6);h+=(1.-h)*vec3(1.,.84,.64)*(pow(g,6.)*.026+pow(g,40.)*.08)*smoothstep(4.,90.,ds);x=sqrt(max(h,0.));float l=dot(x,L);x=mix(x*vec3(.982,.996,1.022),x*vec3(1.014,1.002,.982),smoothstep(.12,.7,l));x=clamp(x,0.,1.);x=mix(x,x*x*(3.-2.*x),.10);x+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5)*.005;}
+#endif
+vec2 z=u-.5;o=vec4(x*(1.-dot(z,z)*VIG),1.);}`.replace('SHP',ph?'.55':'.3').replace('VIG',ph?'0.':'.26')}),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));const q=new THREE.Mesh(g,m);q.frustumCulled=false;const S=new THREE.Scene();S.add(q);GQ={S,m,c:new THREE.Camera(),t:null}}
+if(tex){const U=GQ.m.uniforms;if(fx){GX=GQ;GQ=G0;for(const k in fx)(U[k]||(U[k]={value:null})).value=fx[k]}const GQ_=fx?GX:GQ;U.t.value=tex;U.s.value.set(w,h);R.setRenderTarget(null);const ac=R.autoClear,n=R.info.render.calls,tr=R.info.render.triangles;R.autoClear=false;R.render(GQ_.S,GQ_.c);R.autoClear=ac;R.info.render.calls=n;R.info.render.triangles=tr;return}
+ if(!GQ.t||GQ.t.image.width!==w||GQ.t.image.height!==h){GQ.t?.dispose();GQ.t=new THREE.FramebufferTexture(w,h);GQ.t.minFilter=GQ.t.magFilter=THREE.LinearFilter;GQ.m.uniforms.t.value=GQ.t;GQ.m.uniforms.s.value.set(w,h)}
+ R.copyFramebufferToTexture(GQ.t);const ac=R.autoClear,n=R.info.render.calls,tr=R.info.render.triangles;R.autoClear=false;R.render(GQ.S,GQ.c);R.autoClear=ac;R.info.render.calls=n;R.info.render.triangles=tr}
+// GGSS ka doosra hissa: waqt ki yaad. Har frame aadhe nuqte se hilta hai, pichle frame gehrai ke hisab se apni nayi jagah laaye jate hain aur mil kar poori bareeki banate hain.
+let TQ=null;const HAL=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=i/b|0}return r};
+export function ggssT(R,S,C,w,h,W,H,post){if(!TQ){const q3='in vec3 position;out vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',mk=(f,un)=>new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:un,vertexShader:q3,fragmentShader:'precision highp float;in vec2 u;out vec4 o;\n'+f}),U=v=>({value:v});
+  const A=mk(`uniform sampler2D c,hs;uniform highp sampler2D mc;uniform float hf,sl;uniform highp sampler2D d;uniform vec2 s,sh,j;uniform mat4 iv,pv,m4;uniform float rs;
+void main(){vec2 r=u+vec2(-j.x,j.y)/s,q=r*s;ivec2 mx=ivec2(s)-1,n=clamp(ivec2(floor(q)),ivec2(0),mx);vec2 e=q-(vec2(n)+.5);
+vec3 m=texelFetch(c,n,0).rgb,a=texelFetch(c,clamp(n+ivec2(1,0),ivec2(0),mx),0).rgb,b=texelFetch(c,clamp(n-ivec2(1,0),ivec2(0),mx),0).rgb,f=texelFetch(c,clamp(n+ivec2(0,1),ivec2(0),mx),0).rgb,g=texelFetch(c,clamp(n-ivec2(0,1),ivec2(0),mx),0).rgb;
+ivec2 sd=ivec2(e.x<0.?-1:1,e.y<0.?-1:1);vec3 dg=texelFetch(c,clamp(n+sd,ivec2(0),mx),0).rgb;
+vec3 lo=min(min(min(m,a),min(b,f)),min(g,dg)),hi=max(max(max(m,a),max(b,f)),max(g,dg)),av=(m*2.+a+b+f+g)/6.,sg=sqrt(max(vec3(0.),(m*m*2.+a*a+b*b+f*f+g*g)/6.-av*av))*1.5+.004;lo=max(lo,av-sg);hi=min(hi,av+sg);
+vec4 w=exp(-2.2*vec4((e.x-1.)*(e.x-1.)+e.y*e.y,(e.x+1.)*(e.x+1.)+e.y*e.y,e.x*e.x+(e.y-1.)*(e.y-1.),e.x*e.x+(e.y+1.)*(e.y+1.)));vec2 ed=e-vec2(sd);float wm=exp(-2.2*dot(e,e)),wd=exp(-2.2*dot(ed,ed));vec3 cu=(m*wm+a*w.x+b*w.y+f*w.z+g*w.w+dg*wd)/(wm+w.x+w.y+w.z+w.w+wd);
+ivec2 dn=n,k1=clamp(n+ivec2(1,1),ivec2(0),mx),k2=clamp(n+ivec2(-1,1),ivec2(0),mx),k3=clamp(n+ivec2(1,-1),ivec2(0),mx),k4=clamp(n-1,ivec2(0),mx);float dm=texelFetch(d,n,0).r,z=texelFetch(d,k1,0).r;if(z<dm){dm=z;dn=k1;}z=texelFetch(d,k2,0).r;if(z<dm){dm=z;dn=k2;}z=texelFetch(d,k3,0).r;if(z<dm){dm=z;dn=k3;}z=texelFetch(d,k4,0).r;if(z<dm){dm=z;dn=k4;}
+vec2 t=(vec2(dn)+.5)/s;vec4 nd=vec4(vec3(t,dm)*2.-1.,1.),pp=m4*nd;float q0=texelFetch(mc,dn,0).a,s1=sl,dy=0.;if(q0<.002||texelFetch(mc,n,0).a<.002){dy=1.;s1=0.;q0=1.;}q0=floor((hf>.5?q0-2.:q0*255.)+.5);if(hf>.5?q0>-.5:q0<254.5){s1=0.;dy=1.;vec2 e2;if(hf>.5)e2=vec2(floor(q0/45.)-22.,mod(q0,45.)-22.)/22.;else{e2=vec2(floor(q0/17.)-7.,mod(q0,17.)-8.)/vec2(7.,8.);e2*=abs(e2);}e2*=.5*dot(vec4(iv[0].w,iv[1].w,iv[2].w,iv[3].w),nd);pp-=pv[0]*e2.x+pv[2]*e2.y;}
+vec2 mo=pp.xy/pp.w*.5+.5-(t-vec2(-j.x,j.y)/s),v=u+mo;float in_=step(0.,v.x)*step(v.x,1.)*step(0.,v.y)*step(v.y,1.)*step(0.,pp.w)*(1.-rs);
+vec2 hp=1./sh,hq=v*sh,c0=floor(hq-.5)+.5,hf=hq-c0,w0=hf*(-.5+hf*(1.-.5*hf)),w1=1.+hf*hf*(-2.5+1.5*hf),w2=hf*(.5+hf*(2.-1.5*hf)),w3=hf*hf*(-.5+.5*hf),ww=w1+w2,hb=(c0+w2/ww)*hp,h1=(c0-1.)*hp,h3=(c0+2.)*hp;
+vec4 t0=textureLod(hs,hb,0.),t1=textureLod(hs,vec2(hb.x,h1.y),0.),t2=textureLod(hs,vec2(h1.x,hb.y),0.),t3=textureLod(hs,vec2(h3.x,hb.y),0.),t4=textureLod(hs,vec2(hb.x,h3.y),0.);float fl=max(max(max(t0.a,t1.a),max(t2.a,t3.a)),t4.a);
+vec3 h0=max(vec3(0.),(t1.rgb*ww.x*w0.y+t2.rgb*w0.x*ww.y+t0.rgb*ww.x*ww.y+t3.rgb*w3.x*ww.y+t4.rgb*ww.x*w3.y)/(ww.x*w0.y+w0.x*ww.y+ww.x*ww.y+w3.x*ww.y+ww.x*w3.y));s1*=1.-smoothstep(.03,.3,fl);dy=max(dy,min(fl,t0.a+.1)*.72-.02);
+if(s1>0.){vec3 rg=((hi-lo)*.8+.035)*s1;lo-=rg;hi+=rg;}vec3 h=clamp(h0,lo,hi);float cl=smoothstep(.02,.22,dot(abs(h0-h),vec3(.4))),k=exp(-2.6*dot(e,e)),sp=length(mo*sh),al=mix(.035,.13,k)*(1.+min(sp*.12,.9));al=mix(al,.42,cl);if(s1>0.){vec2 er=e*sh/s;float ws=.16*exp(-1.3*dot(er,er))+.002;al=mix(al,ws,s1*(1.-cl));cu=mix(cu,m,s1*(1.-cl));}o=vec4(mix(cu,mix(h,mix(mix(cu,m,k*.6*(1.-cl)),av,.3*cl),al),in_),dy);}`,{c:U(null),mc:U(null),hf:U(0),sl:U(0),d:U(null),hs:U(null),s:U(new THREE.Vector2()),sh:U(new THREE.Vector2()),j:U(new THREE.Vector2()),iv:U(new THREE.Matrix4()),pv:U(new THREE.Matrix4()),m4:U(new THREE.Matrix4()),rs:U(1)});
+  const B=mk(`uniform sampler2D c;uniform vec2 p;void main(){vec3 m=textureLod(c,u,0.).rgb,a=textureLod(c,u+vec2(p.x,0.),0.).rgb,b=textureLod(c,u-vec2(p.x,0.),0.).rgb,d=textureLod(c,u+vec2(0.,p.y),0.).rgb,e=textureLod(c,u-vec2(0.,p.y),0.).rgb,lo=min(m,min(min(a,b),min(d,e))),hi=max(m,max(max(a,b),max(d,e)));vec3 x=clamp(m+(m*4.-a-b-d-e)*.24,lo-.02,hi+.02);vec2 z=u-.5;o=vec4(x*(1.-dot(z,z)*.42),1.);}`,{c:U(null),p:U(new THREE.Vector2())});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));const o=new THREE.Mesh(g,A);o.frustumCulled=false;const X=new THREE.Scene();X.add(o);TQ={A,B,o,X,cam:new THREE.Camera(),i:0,pv:new THREE.Matrix4(),n:0,rs:1}}
+ const Q=TQ,A=Q.A.uniforms;if(!Q.r||Q.r.width!==w||Q.r.height!==h){Q.r?.dispose();const dt=new THREE.DepthTexture(w,h,THREE.UnsignedInt248Type);dt.format=THREE.DepthStencilFormat;Q.r=new THREE.WebGLRenderTarget(w,h,{depthTexture:dt,stencilBuffer:true,colorSpace:THREE.SRGBColorSpace,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});Q.r.isXRRenderTarget=true;Q.r.texture.internalFormat='RGBA8'}
+ if(!Q.h||Q.h[0].width!==W||Q.h[0].height!==H){Q.h?.forEach(t=>t.dispose());Q.h=[0,1].map(()=>new THREE.WebGLRenderTarget(W,H,{depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false}));Q.rs=1}
+ const N=Math.ceil(8*(W/w)*(H/h));Q.n=(Q.n+1)%N;const jx=HAL(Q.n+1,2)-.5,jy=HAL(Q.n+1,3)-.5;C.setViewOffset(w,h,jx,jy,w,h);let n,tr;if(post){post.size2(w,h);post.scene(Q.r,Q.f=(Q.f||0)+1);n=post.n;tr=post.tr}else{R.setRenderTarget(Q.r);R.render(S,C);n=R.info.render.calls;tr=R.info.render.triangles}if(Q.po!==!!post){Q.po=!!post;Q.rs=1}
+ A.iv.value.multiplyMatrices(C.matrixWorld,C.projectionMatrixInverse);C.clearViewOffset();A.pv.value.copy(Q.pv);A.m4.value.multiplyMatrices(Q.pv,A.iv.value);A.c.value=Q.r.texture;A.mc.value=post?post.rt.texture:Q.r.texture;A.hf.value=post?1:0;A.d.value=post?post.rt.depthTexture:Q.r.depthTexture;A.hs.value=Q.h[Q.i].texture;A.s.value.set(w,h);A.sh.value.set(W,H);A.j.value.set(jx,jy);{Q.cm=Q.cm||new THREE.Matrix4();Q.cm.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse);let df=0;for(let i=0;i<16;i++)df=Math.max(df,Math.abs(Q.cm.elements[i]-Q.pv.elements[i]));Q.st=df<2e-4&&!Q.rs?(Q.st||0)+1:0;A.sl.value=Math.min(1,Math.max(0,(Q.st-3)/6));window.GGST=Q.st}A.rs.value=Q.rs;Q.rs=0;Q.i^=1;const ac=R.autoClear;R.autoClear=false;Q.o.material=Q.A;R.setRenderTarget(Q.h[Q.i]);R.render(Q.X,Q.cam);
+ Q.B.uniforms.c.value=Q.h[Q.i].texture;Q.B.uniforms.p.value.set(1/W,1/H);Q.o.material=Q.B;R.setRenderTarget(null);R.render(Q.X,Q.cam);R.autoClear=ac;Q.pv.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse);R.info.render.calls=n;R.info.render.triangles=tr}
+
+// Asal raasta (v8.5): har frame poora apna, 4x MSAA. Pichle frame ki yaad nahi, is liye chalte hue kuch nahi phat-ta aur na dhundlata hai.
+let MR=null;const xr=(w,h,o)=>{const t=new THREE.WebGLRenderTarget(w,h,{colorSpace:THREE.SRGBColorSpace,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false,...o});t.isXRRenderTarget=true;t.texture.internalFormat='RGBA8';return t};
+export function saaf(R,S,C,w,h,post,ms=4,ld=0){const k=post?ld?2:1:0;if(!MR||MR.k!==k||MR.t.width!==w||MR.t.height!==h||MR.ms!==ms){MR?.t.depthTexture?.dispose();MR?.t.dispose();const t=k===2?xr(w,h,{samples:ms,stencilBuffer:true,resolveStencilBuffer:false,depthTexture:new THREE.DepthTexture(w,h,THREE.UnsignedInt248Type,undefined,undefined,undefined,undefined,undefined,undefined,THREE.DepthStencilFormat)}):k?xr(w,h,{depthBuffer:false}):xr(w,h,{samples:ms,stencilBuffer:true,resolveDepthBuffer:false,resolveStencilBuffer:false});MR={k,t,ms}}
+ let n,tr;if(k===2){R.setRenderTarget(MR.t);R.render(S,C);n=R.info.render.calls;tr=R.info.render.triangles;{const fx=post.halka(MR.t);ggss(R,w,h,0,UC.p?UC.p(MR.t.texture,MR.t.depthTexture,w,h):MR.t.texture,fx)}R.info.render.calls=n;R.info.render.triangles=tr;return}if(post){post.size3(w,h,ms);post.scene(MR.t,0);n=post.n;tr=post.tr;if(UC.p){const T=UC.p(MR.t.texture,post.rt.depthTexture,w,h);ggss(R,w,h,0,T);R.info.render.calls=n;R.info.render.triangles=tr;return}}else{R.setRenderTarget(MR.t);R.render(S,C);n=R.info.render.calls;tr=R.info.render.triangles}ggss(R,w,h,0,MR.t.texture);R.info.render.calls=n;R.info.render.triangles=tr}
+export const saafRT=()=>MR?.t;

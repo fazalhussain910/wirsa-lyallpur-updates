@@ -1,0 +1,22 @@
+// Raasta: aage ki rukawat dekh kar side se nikalna ya rukna. Traffic, Kala aur gunday sab isi se chalte hain, taake koi gaari kisi ke andar se na guzre.
+const {cos,sin,abs,hypot,max,min,sign,PI}=Math,cl=(v,a,b)=>v<a?a:v>b?b:v;
+export const NAAP={bike:[.98,.30],rick:[1.32,.62],cycle2:[.92,.26],cycle:[.92,.26],mehran:[1.68,.71],carry:[1.68,.71],cultus:[1.86,.80],spacia:[1.70,.78],truck:[3.5,1.25],loader:[1.65,.65]};
+export function Raasta({traf,rides,khari,vk,time,free}){
+ const naap=r=>r._n||(r._n=NAAP[vk(r)]||NAAP.carry);
+ // qareeb ki khari sawariyan: fehrist har .4 second mein taza
+ const khare=(b,R=17)=>{if(b.rkT>time()&&b.rk&&hypot(b.rkx-b.x,b.rkz-b.z)<5)return b.rk;b.rkT=time()+.35+Math.random()*.15;b.rkx=b.x;b.rkz=b.z;const l=b.rk||(b.rk=[]);l.length=0;for(const L of[rides,khari])for(const r of L)if(r!==b&&abs(r.x-b.x)<R&&abs(r.z-b.z)<R)l.push(r);return l};
+ // P: raste ke nuqte [x,z,h,ds]; O: [[r,raftaar?]]; wapas: rukawatein [andar,bahar,fasla,saath ki raftaar]
+ const rok=(P,O,W,L,v,m=.2)=>{const B=[];for(const o of O){const n=naap(o),ov=o.dy?0:o.v||0;let x=o.x,z=o.z,bi=-1,bd=30;
+   for(let i=0;i<P.length;i++){const t=ov>.3?min(1.6,P[i][3]/max(3,v)):0,dx=x+cos(o.h)*ov*t-P[i][0],dz=z+sin(o.h)*ov*t-P[i][1],d=dx*dx+dz*dz;if(d<bd){bd=d;bi=i}}if(bi<0)continue;
+   const p=P[bi],t=ov>.3?min(1.6,p[3]/max(3,v)):0,dx=x+cos(o.h)*ov*t-p[0],dz=z+sin(o.h)*ov*t-p[1],c=cos(p[2]),s=sin(p[2]),al=dx*c+dz*s,q=-dx*s+dz*c,C=abs(cos(o.h-p[2])),D=abs(sin(o.h-p[2])),eL=C*n[0]+D*n[1],eW=D*n[0]+C*n[1],ds=p[3]+al-eL-L;if(ds<-(2*L+2*eL)||bi===P.length-1&&al>eL+1.5)continue;B.push([q-eW-W-m,q+eW+W+m,ds,ov*cos(o.h-p[2]),o])}return B};
+ // sab se munasib side: jahan rukawat na ho, aur kam se kam murna pare
+ const chuno=(B,cur,lo,hi,look,wall)=>{let best=cur,bc=1e9;for(let i=0;;i++){const c=lo+i*.3;if(c>hi+.01)break;let q=.32*abs(c)+.5*abs(c-cur);for(const b of B)if(c>b[0]&&c<b[1]&&b[2]<look)q+=3+max(0,look-b[2])*.5;if(wall&&!wall(c))q+=30;if(q<bc){bc=q;best=c}}return best};
+ const agla=(B,cur,m=.14)=>{let g=99,v=0;for(const b of B)if(cur>b[0]+m&&cur<b[1]-m&&b[2]>-1.6&&b[2]<g){g=b[2];v=b[3]}return[g,v]};
+ // do dabbon ka milap: kam se kam kitna aur kis taraf hatna hai
+ const milap=(a,b)=>{const A=naap(a),B=naap(b),dx=b.x-a.x,dz=b.z-a.z;if(dx*dx+dz*dz>(A[0]+B[0]+.4)**2)return 0;const ca=cos(a.h),sa=sin(a.h),cb=cos(b.h),sb=sin(b.h),C=abs(ca*cb+sa*sb),D=abs(ca*sb-sa*cb);let o=9,nx=0,nz=0;for(const[x,z,e]of[[ca,sa,A[0]+B[0]*C+B[1]*D],[-sa,ca,A[1]+B[0]*D+B[1]*C],[cb,sb,B[0]+A[0]*C+A[1]*D],[-sb,cb,B[1]+A[0]*D+A[1]*C]]){const d=dx*x+dz*z,q=e-abs(d);if(q<=0)return 0;if(q<o){o=q;const s=d<0?-1:1;nx=x*s;nz=z*s}}return[o,nx,nz]};
+ // aakhri hifazat: agar phir bhi chhoo jayein to dheere se alag karo (koi kisi ke andar na rahe)
+ const alag=(dt,aur=[])=>{const T=traf.filter(b=>b.on&&!b.dy&&!b.dur&&!b.init),k=min(1,dt*9),mx=2.6*dt;for(let i=0;i<T.length;i++){const a=T[i];for(let j=i+1;j<T.length;j++){const b=T[j],h=milap(a,b);if(!h)continue;const d=min(h[0]*k+.002,mx);a.x-=h[1]*d*.5;a.z-=h[2]*d*.5;b.x+=h[1]*d*.5;b.z+=h[2]*d*.5;const pe=(b.x-a.x)*cos(a.h)+(b.z-a.z)*sin(a.h)>0?a:b;pe.v=min(pe.v,.4)}
+   for(const l of[khare(a),aur])for(const b of l){const h=milap(a,b);if(!h)continue;const d=min(h[0]*k+.002,mx);a.x-=h[1]*d;a.z-=h[2]*d}}};
+ // jo khud raasta nahi dhoondte (police, gunday): gaariyon se takra kar side se niklein
+ const hatao=(r,dt,sirf)=>{r._n=r._n||NAAP.bike;let hit=0;for(const l of[khare(r,9),traf])for(const o of l){if(o===sirf||l===traf&&(!o.on||o.init)||abs(o.x-r.x)>6||abs(o.z-r.z)>6)continue;const h=milap(r,o);if(!h)continue;const d=min(h[0]+.01,7*dt);r.x-=h[1]*d;r.z-=h[2]*d;hit=1}return hit};
+ return{hatao,naap,khare,rok,chuno,agla,milap,alag,free}}
