@@ -1,0 +1,28 @@
+Is khel mein istemal hone wali azaad cheezein / Free assets used in this game
+
+People and animations: Microsoft Rocketbox Avatar Library, Copyright (c) 2020 Microsoft, MIT License (modified: combined, re-dressed, reduced)
+https://github.com/microsoft/Microsoft-Rocketbox
+Extra motions (pistol, sprint, falls and more): Mesh2Motion, CC0 1.0 (some by Quaternius, CC0)  https://github.com/Mesh2Motion/mesh2motion-app
+Trees: EZ-Tree, Copyright (c) Dan Greenheck, MIT License (geometry generated with it; bark textures from ambientCG, CC0)
+https://github.com/dgreenheck/ez-tree
+Props: Poly Haven, CC0 1.0  https://polyhaven.com
+Surface textures: ambientCG, CC0 1.0  https://ambientcg.com
+Voices: generated with Kokoro-82M, Apache License 2.0  https://huggingface.co/hexgrad/Kokoro-82M
+Vehicles (3D models, modified: reduced, recoloured, merged into one texture):
+- "Bike" by sumairrazi05, CC BY 4.0  https://sketchfab.com/3d-models/bike-42afd8a6e6a5494bafea46538517453f
+- "Suzuki Cultus 3D Car Model - Game Ready" by Saad Khalid (xaadxhaudhary), CC BY 4.0  https://sketchfab.com/3d-models/suzuki-cultus-3d-car-model-game-ready-54c710029ecb47e19615d0bab019c9e2
+- "Cycle Bike Lowpoly" by 00amza, CC BY 4.0  https://sketchfab.com/3d-models/cycle-bike-lowpoly-24f877a58bf24f11a72c6da508225528
+- "2017 Suzuki Spacia Gear Hybrid XZ Turbo" by ActsOfDoge, Sketchfab Free Standard licence  https://sketchfab.com/3d-models/2017-suzuki-spacia-gear-hybrid-xz-turbo-2741f6d546d447b6aca20195f3bf6b1c
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+3D engine: three.js, MIT License
+
+MIT License
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Bandooq ki awazein (g_*.mp3): "The Free Firearm Sound Library" (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney), CC0 1.0. Kaati gayi aur goonj daali gayi.
+
+Imaratein, gaariyan, Ghanta Ghar, rehriyan, dukan ka samaan, darakht aur engine ki awaz: isi khel ke liye code se banaye gaye.
+Some character animations: Adobe Mixamo (mixamo.com), retargeted and baked for this game
+Insani awazein (v*.mp3): ElevenLabs (elevenlabs.io) se banayi gayin, free plan: ghair tijarati istemal, naam ke sath

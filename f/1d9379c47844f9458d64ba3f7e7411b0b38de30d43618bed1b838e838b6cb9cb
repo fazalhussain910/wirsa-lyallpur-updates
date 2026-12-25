@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ur-Latn"><head><meta charset="utf-8">
+<title>Wirsa Lyallpur</title>
+<meta name="claude:search" content="A third-person open-world 3D game set in Faisalabad's Ghanta Ghar clock tower and its eight bazaars. Walk as a character in shalwar kameez, ride a motorcycle or rickshaw, enter shops selling cloth, mobiles, fruit, books and toys, hear sellers call their prices, and draw a pistol at the risk of a police chase with wanted stars. Keyboard, mouse or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<style>@font-face{font-family:"Noto Nastaliq Urdu";font-weight:700;font-display:swap;src:url(./a/f_nq.woff2) format("woff2")}@font-face{font-family:Archivo;font-weight:750 900;font-display:swap;src:url(./a/f_a8.woff2) format("woff2")}@font-face{font-family:Archivo;font-weight:400 749;font-display:swap;src:url(./a/f_a6.woff2) format("woff2")}</style>
+<style>
+:root{--ink:#fff7e8;--glass:rgba(38,22,14,.74);--sun:#f4b73a;--brick:#8a4630}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none}html,body{margin:0;height:100%;overflow:hidden;background:#4f2417;color:var(--ink);font:500 16px/1.4 Archivo,"Segoe UI",system-ui,sans-serif}
+canvas#v{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+button{font:700 15px/1.1 Archivo,"Segoe UI",system-ui,sans-serif;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:var(--glass);color:var(--ink);cursor:pointer}
+button:hover{background:rgba(80,44,26,.92)}button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}button[aria-pressed=true]{background:var(--sun);color:#2a170d}
+.hud{transition:opacity .4s}body:not(.play) .hud,body.film .hud,body.film #sub,body.film #act{opacity:0!important;pointer-events:none}
+#top{position:fixed;left:18px;top:14px;text-shadow:0 1px 8px #000b;pointer-events:none;max-width:calc(100vw - 180px)}#where{font:800 24px/1.1 Archivo,sans-serif;margin:0}#ur{font:700 17px/2 "Noto Nastaliq Urdu",Tahoma,sans-serif}
+#mini{position:fixed;right:14px;top:14px;width:140px;height:140px;border-radius:50%;border:3px solid var(--ink);box-shadow:0 2px 12px #0006;cursor:pointer}
+#sub{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);max-width:min(620px,92vw);padding:8px 16px;border-radius:8px;background:rgba(20,12,8,.72);font-size:18px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+#act{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);padding:10px 16px;border-radius:8px;background:var(--sun);color:#2a170d;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#spd{position:fixed;right:22px;bottom:24px;text-align:right;text-shadow:0 1px 8px #000b;opacity:0}#spd b{font:800 52px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums}#spd span{display:block;font-size:15px}
+#bar{position:fixed;left:14px;bottom:14px;display:flex;gap:6px}
+
+#stars{position:fixed;right:14px;top:162px;font-size:27px;letter-spacing:2px;color:#ffd24a;text-shadow:0 2px 6px #000;opacity:0}#stars.pop{animation:pop .5s}@keyframes pop{30%{transform:scale(1.4)}}
+#ch2{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:2px solid #fffc;border-radius:50%;opacity:0;pointer-events:none}#ch2::after{content:"";position:absolute;left:9px;top:9px;width:4px;height:4px;border-radius:50%;background:#fff}#hm{position:absolute;inset:-7px;opacity:0;background:linear-gradient(45deg,transparent 46%,#ff4a3a 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#ff4a3a 46% 54%,transparent 54%)}
+#hp{position:fixed;left:50%;bottom:16px;width:220px;height:10px;margin-left:-110px;border-radius:5px;background:#0007;overflow:hidden;opacity:0}#hp::after{content:"";display:block;height:100%;width:var(--h,100%);background:#5fc25a;transition:width .2s}
+#ammo{position:fixed;right:22px;bottom:24px;font:800 24px/1 Archivo,sans-serif;text-shadow:0 1px 8px #000b;font-variant-numeric:tabular-nums}
+#hd{position:fixed;left:50%;top:50%;width:0;height:0;opacity:0;pointer-events:none;transition:opacity .3s}#hd::before{content:"";position:absolute;left:-14px;top:-150px;border:14px solid transparent;border-bottom:26px solid #ff3a2a;border-top:0;filter:drop-shadow(0 0 5px #000a)}@media (pointer:coarse){#bm2{display:none}}#red{position:fixed;inset:0;opacity:0;pointer-events:none;transition:opacity .35s;box-shadow:inset 0 0 160px 40px #b0140a}
+#arr{position:fixed;left:50%;top:58%;width:180px;height:12px;margin-left:-90px;border-radius:6px;background:#0008;overflow:hidden;opacity:0}#arr::after{content:"";display:block;height:100%;width:var(--a,0%);background:#3b7dff}
+#bust{position:fixed;inset:0;z-index:5;display:grid;place-content:center;text-align:center;background:rgba(14,18,34,.86);opacity:0;pointer-events:none;transition:opacity .5s}#bust.on{opacity:1}#bust b{font:800 clamp(40px,8vw,84px)/1 Archivo,sans-serif;color:#ffd24a}#bust span{font-size:19px;margin-top:12px}
+#start{position:fixed;inset:0;z-index:6;display:grid;align-content:end;padding:clamp(18px,5vw,64px);background:linear-gradient(180deg,rgba(60,26,14,0) 0,rgba(60,26,14,.25) 45%,rgba(50,22,12,.93) 100%);transition:opacity .7s}#start.load{background:linear-gradient(#a5573b,#4f2417)}#start h1{margin:0;font:800 clamp(38px,7vw,76px)/1 Archivo,sans-serif;text-shadow:0 2px 24px #0007}#start p{margin:10px 0 0;max-width:60ch;font-size:17px;text-shadow:0 1px 8px #0009}
+#ld{margin-top:20px;max-width:420px}#ld i{display:block;height:8px;border-radius:4px;background:#fff3;overflow:hidden;margin-top:8px}#ld i::after{content:"";display:block;height:100%;width:var(--p,3%);background:var(--sun);transition:width .3s}
+#pick{display:none;margin-top:18px}#pick .r{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}#go{background:var(--sun);color:#2a170d;font-size:20px;min-height:56px;padding:0 30px}#go:hover{background:#ffd066}#azad,#naya,#gset{min-height:56px;padding:0 22px;font-size:17px}
+#keys{font-size:15px;opacity:.95}#keys b{display:inline-block;min-width:26px;padding:2px 7px;border-radius:5px;background:rgba(255,247,232,.18);text-align:center;margin:2px 3px 2px 10px}#keys b:first-child{margin-left:0}
+.t{display:none}@media(pointer:coarse){.t{display:block}#keys{display:none}#bar{left:14px;top:92px;bottom:auto;flex-direction:column}#act{bottom:auto;top:66%}#sub{bottom:auto;top:52%}}
+#stick{position:fixed;left:22px;bottom:26px;width:124px;height:124px;border-radius:50%;background:#fff3;border:2px solid #fff9;touch-action:none}#stick i{position:absolute;left:37px;top:37px;width:48px;height:48px;border-radius:50%;background:var(--sun)}
+#tb{position:fixed;right:18px;bottom:96px;grid-template-columns:repeat(2,60px);gap:10px}#tb button{width:60px;height:60px;border-radius:50%;padding:0}@media(pointer:coarse){#tb{display:grid}}
+@media(max-width:760px) and (pointer:fine){#act{bottom:76px}#sub{bottom:132px}}
+@media(max-width:560px){#mini{width:96px;height:96px}#where{font-size:19px}#top{max-width:calc(100vw - 130px)}}
+@media(max-height:480px){#mini{width:92px;height:92px}#stars{top:110px;font-size:20px}#where{font-size:18px}#ur{font-size:13px}#pick .r{margin:4px 0 8px}#start h1{font-size:34px}#start p{font-size:14px;margin-top:4px}}
+@media(pointer:coarse) and (max-height:480px){#tb{grid-template-columns:repeat(3,56px);bottom:12px;right:12px;gap:8px}#tb button{width:56px;height:56px;font-size:13px}#bar{top:8px;left:50%;transform:translateX(-50%);flex-direction:row}#stick{bottom:12px;left:14px}#ammo{bottom:148px;font-size:18px}#spd{bottom:140px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.badal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:#17110ef0;color:#fff;font:600 18px/1.3 inherit;padding:14px 22px;border-radius:12px}</style></head><body>
+<canvas id="v" tabindex="-1" aria-label="3D khel"></canvas>
+<header id="top" class="hud"><h2 id="where">Ghanta Ghar</h2><div id="ur" dir="rtl" lang="ur"></div></header>
+<canvas id="mini" class="hud" width="280" height="280" role="button" aria-label="Naqsha kholein"></canvas>
+<div id="sub" class="hud" role="status"></div><div id="act" class="hud"></div><div id="spd" class="hud"><b>0</b><span>km/h</span></div>
+<div id="stars" class="hud" aria-label="Police ke stars"></div><div id="ch2"><i id="hm"></i></div><div id="hp" class="hud"></div><div id="ammo" class="hud"></div><div id="red"></div><div id="hd"></div><div id="arr"></div><div id="bust" role="status"><b></b><span></span></div>
+<div id="bar" class="hud"><button id="bm">Naqsha</button><button id="bq">Graphics</button><button id="bs" aria-pressed="true">Awaz</button><button id="bf">FPS</button><button id="bw">Waqt</button><button id="bk">Mausam</button><button id="bm2">Mouse</button></div>
+<div id="stick" class="t hud"><i></i></div><div id="tb" class="t hud"><button data-k="KeyE">Chalao</button><button data-k="KeyH">Horn</button><button data-k="ShiftLeft">Tez</button><button data-k="Space">Brake</button><button data-k="KeyQ">Gun</button><button data-k="Fire">Goli</button></div>
+<div id="map" role="dialog" aria-label="Naqsha"><h2>Kahan jana hai?</h2><div id="ml"></div></div>
+<div id="rf" class="hud" style="position:fixed;right:14px;top:160px;font:600 11px/1.3 monospace;opacity:.8;text-shadow:0 1px 3px #000;pointer-events:none"></div>
+<div id="start" class="load"><h1>Wirsa Lyallpur</h1><p>Faisalabad ka purana sheher: ghanta ghar aur aath bazaar. Paidal ghoomein, dukanon ke andar jayein, bike ya rickshaw chalayein. Goli chalayi to police peeche!</p>
+<div id="ld"><span id="lt">Khul raha hai...</span><i id="lb"></i></div>
+<div id="pick"><div class="r"><button id="go">Kahani shuru karein</button><button id="naya" hidden>Kahani shuru se</button><button id="azad">Sirf sheher ghoomein</button><button id="gset">Graphics</button></div><p id="keys"><b>W A S D</b>chalein<b>Shift</b>daurein<b>Mouse</b>dekhein<b>E</b>bike par baithein ya bhao poochein<b>Q</b>bandooq<b>Mouse ke button</b>nishana aur goli<b>R</b>bharna<b>Space</b>uchalna, brake<b>H</b>horn<b>M</b>naqsha<b>T</b>din / raat<b>B</b>barish<b>G</b>graphics</p><p style="font-size:12px;opacity:.7;margin:.4em 0 0">Awazein: elevenlabs.io</p><p id="hw" style="font:12px/1.4 monospace;opacity:.75;margin:.5em 0 0;white-space:pre-wrap"></p></div></div>
+<script>window.PACK=1</script><script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module" src="./main.js"></script>
+</body></html>

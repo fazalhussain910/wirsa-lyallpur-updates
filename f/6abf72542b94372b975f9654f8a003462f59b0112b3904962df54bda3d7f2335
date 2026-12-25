@@ -1,0 +1,13 @@
+// F9: laptop par asal raftaar naapne ka tool
+import * as THREE from 'three';
+export async function bench(L){const{R,S,C}=L,gl=R.getContext(),ex=gl.getExtension('EXT_disjoint_timer_query_webgl2');document.getElementById('bench')?.remove();
+ const box=document.createElement('pre');box.id='bench';box.style.cssText='position:fixed;left:8px;top:8px;z-index:99;background:#000d;color:#7f7;font:13px/1.4 monospace;padding:10px;margin:0;pointer-events:none';document.body.append(box);const out=t=>box.textContent+=t+'\n';out('NAAP (25 second, kuch na chherein) '+innerWidth+'x'+innerHeight+' dpr '+devicePixelRatio.toFixed(2));
+ const raf=()=>new Promise(r=>requestAnimationFrame(r)),q=(a,p)=>{a.sort((x,y)=>x-y);return a.length?a[Math.min(a.length-1,a.length*p|0)]:0};
+ // finish: code + driver + card ka poora waqt
+ const run=async(name,f,n=26)=>{const js=[],fi=[],iv=[];let l=await raf();for(let i=0;i<n;i++){const t=await raf();iv.push(t-l);l=t;const a=performance.now();f(1/60);const b=performance.now();js.push(b-a);if(i%2){const px=new Uint8Array(4);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);fi.push(performance.now()-a)}}out(name.padEnd(22)+' frame '+q(iv,.5).toFixed(1)+'/'+q(iv,.95).toFixed(0)+'  code '+q(js,.5).toFixed(1)+'  poora '+q(fi,.5).toFixed(1)+'/'+q(fi,.9).toFixed(1)+'  calls '+R.info.render.calls)};
+ R.setAnimationLoop(null);L.setQ(0);const T=L.tick,Rn=()=>R.render(S,C);for(let i=0;i<10;i++){T(1/60);await raf()}
+ const lay=async(name,sel,f)=>{const l=[];S.traverse(o=>{if((o.isMesh||o.isSprite)&&sel(o))l.push([o,o.layers.mask])});for(const[o]of l)o.layers.mask=0;await run(name,f);for(const[o,m]of l)o.layers.mask=m};
+ await run('poora khel',T);await run('sirf tasveer',Rn);await lay('khali aasman',()=>true,Rn);await lay('bina log/gaari',o=>o.isInstancedMesh&&o.userData.far===undefined,Rn);await lay('bina samaan/darakht',o=>o.isInstancedMesh&&o.userData.far!==undefined,Rn);await lay('bina imarat',o=>!o.isInstancedMesh,Rn);
+ const pr=R.getPixelRatio();R.setPixelRatio(pr*.4);await run('chhoti tasveer x0.4',Rn);R.setPixelRatio(pr*1.6);await run('bari tasveer x1.6',Rn);R.setPixelRatio(pr);
+ const bg=S.background,ov=new THREE.MeshBasicMaterial({color:'#888'});S.overrideMaterial=ov;await lay('sada rang imarat',o=>o.isInstancedMesh,Rn);S.overrideMaterial=null;
+ const g=new THREE.BoxGeometry(.01,.01,.01),t=[];for(let i=0;i<300;i++){const m=new THREE.Mesh(g,ov);m.position.copy(C.position).add(new THREE.Vector3(Math.cos(L.cam.yaw)*5,0,Math.sin(L.cam.yaw)*5));S.add(m);t.push(m)}await lay('300 khali draw',o=>!t.includes(o),Rn);for(const m of t)S.remove(m);out('KHATAM')}

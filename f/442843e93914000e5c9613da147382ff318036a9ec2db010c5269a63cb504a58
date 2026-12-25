@@ -1,0 +1,58 @@
+// Takkar ki physics: har gaari ka wazan, dhakka, ghoomna, phislan, girna. Do dabbon (OBB) ka milap aur dhakke ka sahi hisaab.
+import * as THREE from 'three';import {push,near as HN,solid,unsolid} from './city.js';
+const {cos,sin,abs,hypot,sign,min,max,exp}=Math,cl=(v,a,b)=>v<a?a:v>b?b:v,wr=a=>Math.atan2(sin(a),cos(a));
+const NAAP={bike:[.98,.30,170],rick:[1.32,.62,380],cycle2:[.92,.26,85],cycle:[.92,.26,85],mehran:[1.68,.71,680],carry:[1.68,.71,790],cultus:[1.86,.80,860],spacia:[1.70,.78,850],truck:[3.5,1.25,5200],loader:[1.65,.65,450]};
+export function Takkar(X){const{S,traf,rides,khari,law,snd,PL,vk,at}=X;const dyn=new Set;
+ const naap=r=>NAAP[vk(r)]||NAAP.carry;
+ // jism: jagah, raftaar, wazan
+ const jm=r=>r._j||(r._j=(([L,W,m])=>({L,W,m,I:m*(L*L+W*W)/2.6}))(naap(r)));
+ const raf=r=>r===PL.ride?[cos(r.h)*r.v-sin(r.h)*(r.lv||0),sin(r.h)*r.v+cos(r.h)*(r.lv||0),(r.yk||0)]:r.dy?[r.dy.vx,r.dy.vz,r.dy.w]:r.trf?[cos(r.h)*r.v,sin(r.h)*r.v,0]:[0,0,0];
+ for(const b of traf)b.trf=1;
+ // ---- chingariyan, sheeshay, gard
+ const N=X.mob?90:200,P=new Float32Array(N*3),C=new Float32Array(N*3),pt=[];for(let i=0;i<N;i++){pt.push({t:0,vx:0,vy:0,vz:0});P[i*3+1]=-50}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));const M=new THREE.Points(g,new THREE.PointsMaterial({size:.034,vertexColors:true,sizeAttenuation:true}));M.frustumCulled=false;M.visible=false;S.add(M);let pi=0,zinda=0;
+ const uraao=(x,y,z,n,v,k)=>{for(let i=0;i<n;i++){const j=pi=(pi+1)%N,a=Math.random()*6.283,s=v*(.3+Math.random()),q=pt[j];q.t=k==='s'?.35+Math.random()*.35:.9+Math.random()*.7;q.vx=cos(a)*s;q.vz=sin(a)*s;q.vy=(k==='s'?1.2:2)+Math.random()*2.4;P[j*3]=x;P[j*3+1]=y;P[j*3+2]=z;const c=k==='s'?[3.2,1.5+Math.random(),.35]:k==='g'?[.72,.86,.9]:[.36,.30,.23];C.set(c,j*3)}zinda=2;g.attributes.color.needsUpdate=true};
+ // ---- do dabbon ka milap
+ const SAT=(a,A,b,B)=>{const dx=b.x-a.x,dz=b.z-a.z;if(hypot(dx,dz)>A.L+B.L+.6)return 0;const ca=cos(a.h),sa=sin(a.h),cb=cos(b.h),sb=sin(b.h),C=abs(ca*cb+sa*sb),D=abs(ca*sb-sa*cb);let o=1e9,nx=0,nz=0;for(const[x,z,e]of[[ca,sa,A.L+B.L*C+B.W*D],[-sa,ca,A.W+B.L*D+B.W*C],[cb,sb,B.L+A.L*C+A.W*D],[-sb,cb,B.W+A.L*D+A.W*C]]){const d=dx*x+dz*z,q=e-abs(d);if(q<=0)return 0;if(q<o){o=q;const s=d<0?-1:1;nx=x*s;nz=z*s}}
+  // chhoone ka nuqta: jo kone doosre ke andar hain
+  let n=0,X_=0,Z_=0;const kone=(p,Q,r,R)=>{const c=cos(p.h),s=sin(p.h),c2=cos(r.h),s2=sin(r.h);for(const i of[1,-1])for(const j of[1,-1,0]){const x=p.x+c*Q.L*i-s*Q.W*j,z=p.z+s*Q.L*i+c*Q.W*j,u=(x-r.x)*c2+(z-r.z)*s2,v=-(x-r.x)*s2+(z-r.z)*c2;if(abs(u)<R.L+.05&&abs(v)<R.W+.05){X_+=x;Z_+=z;n++}}};kone(a,A,b,B);kone(b,B,a,A);if(n){X_/=n;Z_/=n}else{X_=a.x+nx*A.W;Z_=a.z+nz*A.W}return{o,nx,nz,x:X_,z:Z_}};
+ const jagao=r=>{if(r.dy)return r.dy;const[a,b,c]=raf(r);if(r.so===undefined&&khari.includes(r)){for(const q of HN(r.x,r.z))if(abs(q.x-r.x)<.02&&abs(q.z-r.z)<.02&&q.y0<.1&&q.y1<4){unsolid(q);break}}r.dy={vx:a,vz:b,w:c,t:0,rl:0,rv:0,pt:0,pv:0,q:0};dyn.add(r);r.mv=1;return r.dy};
+ const lagao=(r,A,jx,jz,rx,rz)=>{const vx=jx/A.m,vz=jz/A.m,w=(rx*jz-rz*jx)/A.I;if(r===PL.ride){const c=cos(r.h),s=sin(r.h);r.v+=c*vx+s*vz;r.lv=(r.lv||0)+(-s*vx+c*vz);r.yk=cl((r.yk||0)+w,-3.2,3.2);r.v=cl(r.v,-7,24)}else{const d=jagao(r);d.vx+=vx;d.vz+=vz;d.w=cl(d.w+w,-7,7);d.t=0;const c=cos(r.h),s=sin(r.h);d.rv+=cl((-s*vx+c*vz)*.5,-2.6,2.6);d.pv+=cl((c*vx+s*vz)*.28,-1.4,1.4)}};
+ // sawar uchhal kar girta hai
+ const girao=(r,vx,vz,sp)=>{const mk=(p,o)=>{const q={...p,x:r.x-cos(r.h)*o,z:r.z-sin(r.h)*o,y:0,hp:30,lc:undefined,dn:null,ry:-r.h,home:undefined};X.drops.push(q);const a=(Math.random()-.5)*.7,c=cos(a),s=sin(a),k=.75+Math.random()*.35;law.knock(q,(vx*c-vz*s)*k+cos(r.h)*sp*.25,(vx*s+vz*c)*k+sin(r.h)*sp*.25,0);if(q.dn)q.dn.t=.28;return q};const a=mk(r.p,0);if(r.q)mk(r.q,.5);X.cheekh(a);return a};
+ const palto=(r,d,s)=>{if(d.tp)return;d.tp=s||1;d.ta=0;d.tv=1.2;r.tipS=d.tp};
+ const naya=b=>{ // traffic wali sawari gir gayi: sadak par pari rahe, traffic mein us ki jagah koi aur aaye
+  const o={t:b.t,c:b.c,tk:b.tk,x:b.x,z:b.z,h:b.h,v:0,sp:b.sp,mv:1,dy:b.dy};dyn.delete(b);b.dy=null;dyn.add(o);rides.push(o);b.dur=1;return o};
+ const takra=(a,b,dt)=>{const A=jm(a),B=jm(b),h=SAT(a,A,b,B);if(!h)return 0;const va=raf(a),vb=raf(b),ax=h.x-a.x,az=h.z-a.z,bx=h.x-b.x,bz=h.z-b.z,rx=(vb[0]-vb[2]*bz)-(va[0]-va[2]*az),rz=(vb[1]+vb[2]*bx)-(va[1]+va[2]*ax),vn=rx*h.nx+rz*h.nz;
+  const k=B.m/(A.m+B.m);a.x-=h.nx*h.o*k;a.z-=h.nz*h.o*k;jagao(b);b.x+=h.nx*h.o*(1-k);b.z+=h.nz*h.o*(1-k);if(vn>=0)return .01;
+  const ca=ax*h.nz-az*h.nx,cb=bx*h.nz-bz*h.nx,e=-vn>2?.18:0,j=-(1+e)*vn/(1/A.m+1/B.m+ca*ca/A.I+cb*cb/B.I),tx=-h.nz,tz=h.nx,vt=rx*tx+rz*tz,jt=cl(-vt/(1/A.m+1/B.m)*.4,-j*.35,j*.35),jx=j*h.nx+jt*tx,jz=j*h.nz+jt*tz;lagao(a,A,-jx,-jz,ax,az);lagao(b,B,jx,jz,bx,bz);
+  const f=-vn;asar(a,b,h,f);return f};
+ const asar=(a,b,h,f)=>{const pl=a===PL.ride||b===PL.ride,d=hypot(h.x-PL.x,h.z-PL.z);if(f>1.1&&d<60&&!(b.ts>X.time())){b.ts=X.time()+.18;snd.takkar(min(1,f/11)*max(.1,1-d/60),jm(b).m>300&&jm(a).m>300);if(f>3)uraao(h.x,.5,h.z,min(26,f*2|0),1.2+f*.22,'s');if(f>5.5)uraao(h.x,.8,h.z,min(24,f*1.6|0),.8+f*.12,'g');if(f>2)uraao(h.x,.15,h.z,8,.8,'d')}
+  if(pl&&f>1.5)X.cam.sk=max(X.cam.sk||0,min(.7,f*.055));
+  for(const r of[a,b]){if(r===PL.ride||!r.dy)continue;const t=vk(r),dy=r.dy;if((t==='bike'||t[0]==='c'&&/^cycle/.test(t))&&f>1.9&&!dy.tp&&!r.tip){const s=sign(-sin(r.h)*dy.vx+cos(r.h)*dy.vz)||1;const o=r.trf?naya(r):r;palto(o,o.dy,s);if(r.trf){girao(r,o.dy.vx,o.dy.vz,r.v);if(pl)X.jurm(f)}}
+   else if(t==='rick'&&f>8.5&&!dy.tp){const lat=-sin(r.h)*dy.vx+cos(r.h)*dy.vz;if(abs(lat)>3.4){const o=r.trf?naya(r):r;palto(o,o.dy,sign(lat));if(r.trf){girao(r,o.dy.vx*.6,o.dy.vz*.6,1);if(pl)X.jurm(f)}}else if(r.trf&&pl&&!(r.hy>X.time())){r.hy=X.time()+4;X.gussa(r)}}
+   else if(r.trf&&pl&&f>1.2&&!(r.hy>X.time())){r.hy=X.time()+4;X.gussa(r)}}
+  if(pl&&PL.ride&&PL.ride.t==='bike'&&(f>11||f>8&&jm(a===PL.ride?b:a).m>250))X.uchhal(f)};
+ const paas=[];
+ const T={dyn,jm,
+  // khilari ki gaari sab se: chalte hue har chote qadam par
+  meri(r,dt){let f=0;for(const l of[traf,rides,khari])for(const o of l){if(o===r||o.dur||(l===traf&&!o.on)||abs(o.x-r.x)>6||abs(o.z-r.z)>6)continue;if(o.tip&&jm(r).m>300&&abs(r.v)>1){ /* giri hui bike ko ghaseet lo */ }f=max(f,takra(r,o,dt))}return f},
+  // aage ki rukawat: traffic pari hui gaariyon se bache
+  rukawat:paas,
+  step(dt){const now=X.time();paas.length=0;for(const l of[rides,khari])for(const r of l)if(r.mv&&abs(r.x-PL.x)<140&&abs(r.z-PL.z)<140)paas.push(r);
+   for(const r of dyn){const d=r.dy;if(!d||r===PL.ride){r.dy=null;dyn.delete(r);continue}const A=jm(r),n=max(1,Math.ceil(max(hypot(d.vx,d.vz),abs(d.w)*A.L)*dt/.16)),k=dt/n;d.t+=dt;
+    for(let i=0;i<n;i++){r.x+=d.vx*k;r.z+=d.vz*k;r.h=wr(r.h+d.w*k);
+     // deewarein: gaari ke andar teen se paanch gole
+     const m=A.L>1.2?[A.L-A.W,0,-(A.L-A.W)]:[A.L-.3,-(A.L-.3)];for(const o of m){const c=cos(r.h),s=sin(r.h),q={x:r.x+c*o,z:r.z+s*o},x0=q.x,z0=q.z;if(push(q,A.W)){const dx=q.x-x0,dz=q.z-z0,l=hypot(dx,dz);if(l>1e-5){r.x+=dx;r.z+=dz;const nx=dx/l,nz=dz/l,bx=c*o-nx*A.W,bz=s*o-nz*A.W,vx=d.vx-d.w*bz,vz=d.vz+d.w*bx,vn=vx*nx+vz*nz;if(vn<0){const cb=bx*nz-bz*nx,j=-1.22*vn/(1/A.m+cb*cb/A.I);d.vx+=j*nx/A.m;d.vz+=j*nz/A.m;d.w+=cb*j/A.I;if(-vn>1.6&&!(r.ts>now)){r.ts=now+.25;const e=hypot(r.x-PL.x,r.z-PL.z);if(e<50){snd.takkar(min(.8,-vn/12)*max(.1,1-e/50),A.m>300);uraao(q.x-nx*A.W,.5,q.z-nz*A.W,8,1.5,'s')}}}}}}
+     for(const l of[traf,rides,khari])for(const o of l){if(o===r||o.dur||o===PL.ride||(l===traf&&!o.on)||abs(o.x-r.x)>6||abs(o.z-r.z)>6)continue;if(hypot(d.vx,d.vz)>.25||o.dy)takra(r,o,k);if(!r.dy)break}if(!r.dy)break}
+    if(!r.dy)continue;
+    // sadak ki ragar: aage peeche ludhakna aasaan, side par phisalna mushkil
+    const c=cos(r.h),s=sin(r.h);let u=c*d.vx+s*d.vz,v=-s*d.vx+c*d.vz;const gira=d.tp||r.tip,fu=gira?5.2:r.trf?5.5:/bike|cycle/.test(vk(r))?1.6:2.1,fv=gira?5.6:7.4;u=sign(u)*max(0,abs(u)-fu*dt);v=sign(v)*max(0,abs(v)-fv*dt);d.vx=c*u-s*v;d.vz=s*u+c*v;d.w*=exp(-dt*(gira?1.5:2.6));d.w=sign(d.w)*max(0,abs(d.w)-dt*(gira?1.2:1.8));r.sp=(r.sp||0)+u*dt/.27;
+    // jhoolna: spring par
+    d.rv+=(-d.rl*92-d.rv*7.5)*dt;d.rl=cl(d.rl+d.rv*dt,-.2,.2);d.pv+=(-d.pt*110-d.pv*8.5)*dt;d.pt=cl(d.pt+d.pv*dt,-.1,.1);
+    if(d.tp){const E=vk(r)==='rick'?1.42:1.3;if(d.ta<E){d.tv+=dt*9.5;d.ta+=d.tv*dt;if(d.ta>=E){d.ta=E;d.tv*=-.22;if(abs(d.tv)>.5)d.ta=E-.001;snd.takkar(.28,0);uraao(r.x,.12,r.z,8,1,'d')}}else d.ta=E;r.tip=d.ta/E;r.tipA=d.ta*d.tp;if(hypot(d.vx,d.vz)>2.4&&Math.random()<dt*34)uraao(r.x+(Math.random()-.5),.06,r.z+(Math.random()-.5),1,1.1,'s')}
+    // log raste mein
+    const sv=hypot(d.vx,d.vz);if(sv>2.4)for(const p of X.near()){if(p.dn||p.cop&&0)continue;const x=p.x-r.x,z=p.z-r.z;if(abs(x*c+z*s)<A.L+.25&&abs(-x*s+z*c)<A.W+.25)law.knock(p,d.vx*.8,d.vz*.8,0)}
+    if(sv<.1&&abs(d.w)<.08&&abs(d.rl)<.012&&abs(d.rv)<.08&&(!d.tp||d.ta>=1.29)){d.q+=dt;if(d.q>.25){dyn.delete(r);r.dy=null;if(khari.includes(r))solid(r.x,r.z,A.L,A.W,r.h,0,X.unchai(r));if(r.trf){r.v=0;r.wt=now+1+Math.random()*1.6}}}else d.q=0}
+   // zarre
+   if(zinda>0){zinda-=dt;M.visible=true;for(let i=0;i<N;i++){const q=pt[i];if(q.t<=0)continue;q.t-=dt;if(q.t<=0){P[i*3+1]=-50;continue}q.vy-=9.8*dt;P[i*3]+=q.vx*dt;P[i*3+1]+=q.vy*dt;P[i*3+2]+=q.vz*dt;if(P[i*3+1]<.03){P[i*3+1]=.03;q.vy*=-.3;q.vx*=.6;q.vz*=.6}}g.attributes.position.needsUpdate=true}else M.visible=false},
+  uraao,jagao,takra,palto};return T}

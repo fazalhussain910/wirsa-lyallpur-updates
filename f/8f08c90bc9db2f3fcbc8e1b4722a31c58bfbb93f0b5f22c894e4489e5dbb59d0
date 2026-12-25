@@ -1,0 +1,35 @@
+// Mission 5: Kala ka sach. Kala ko dhoondna, bike par gundon se bachana (Kala peechay baith kar laat maarta hai), aur us ka iqraar.
+import * as THREE from 'three';import {DUK} from './sets.js';import {Bol} from './bol.js';
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),PI=Math.PI,V=new THREE.Vector3(),X=DUK.x,Z=DUK.z;
+export function mission5(K){const{at,ROAD}=K,hj=K.hjP,HJ=at(3,...hj),U=K.khulla(5,206,-1),q=at(5,U,-(ROAD(5)+1.1)),KL={k:5,u:U,s:-1,x:q[0],z:q[1],h:q[2],p:[U,-(ROAD(5)+1.1)]};K.KL=KL;
+ const hajiPe=()=>{const a=at(3,hj[0]-1.2,-(ROAD(3)+.6));K.go(a[0],a[1],a[2]);const r=at(3,hj[0]-6,-(ROAD(3)-1.5));K.mbRakho(r[0],r[1],r[2]);K.kalaSath=0},
+  nikal=()=>{const a=at(5,U-5,-(ROAD(5)-2));K.mbRakho(a[0],a[1],a[2]+PI);K.sawarMb(6);K.kalaSath=1;K.dushman=null},bach=()=>{const a=at(5,120,-(ROAD(5)-2));K.mbRakho(a[0],a[1],a[2]+PI);K.sawarMb(4);K.kalaSath=1};
+ return[
+ {film:'khabar',param:hj,cp:hajiPe,baad:hajiPe},
+ {t:'Kala ko dhoondein, Malik ke aadmiyon se pehle (Bhawana Bazaar)',jao:[KL.x,KL.z,8],kahin:1,maaf:1,barish:1,khare:[['kl','ukroo',KL.x,KL.z,[1,1,1]]],film:'chhupa',param:KL,cp:hajiPe,baad:nikal},
+ {t:'Gundon ko bike se girayein! Jab woh barabar aayen to Kala laat maare ga',bachao:3,maaf:1,barish:1,cp:nikal},
+ {t:'Kala ko apni jali hui dukan par le jayein',chalao:[X-1.5,Z+6.9,9],maaf:1,barish:1,gh:19.6,baat:['s10','s11','s12','s13','s14'],film:'iqraar',cp:bach,baad:()=>{K.kalaSath=0;K.utar(X-7,Z+5.6,0);K.mbRakho(X-7,Z+5.6,0);K.go(X-.2,Z+3.2,-1.5)}}]}
+export const M5={
+ bachaoShuru(n){this.dushman={n,baki:n,t:0,l:[],rah:[],agla:1.2,girey:[]};this.bolo(['s09'])},
+ dushmanNaya(){const D=this.dushman,r=this.PL.ride,c=Math.cos(r.h),s=Math.sin(r.h),i=D.n-D.baki+D.l.length,k=['g1','g2','g3'][i%3],R=D.rah,p=R[Math.max(0,R.length-14)]||[r.x-c*18,r.z-s*18];D.l.push({k,Z:this.zin(k),x:p[0]-c*4,z:p[1]-s*4,h:r.h,v:Math.max(6,r.v),ln:0,sd:i%2?1:-1,t:0,ri:Math.max(0,R.length-14),goli:2+Math.random()*2,tk:0,sp:0})},
+ bachaoStep(q,dt,N){const P=this.PL,r=P.ride;if(!this.dushman)this.bachaoShuru(q.bachao);const D=this.dushman;D.t+=dt;if(!r||r!==this.mb){if(!P.tr&&!P.ride){const m=this.mb;N(m.x,m.z,1.2,3);if(Math.hypot(P.x-m.x,P.z-m.z)<3)this.act='bike par baithein'}this.dur_=(this.dur_||0)+dt;if(this.dur_>18){this.dur_=0;this.nakaam('Kala pakra gaya. Dobara koshish karein.')}return}this.dur_=0;
+  const R=D.rah,z=R.at(-1);if(!z||Math.hypot(z[0]-r.x,z[1]-r.z)>1.4){R.push([r.x,r.z]);if(R.length>400){R.splice(0,100);for(const e of D.l)e.ri=Math.max(0,e.ri-100)}}
+  if(D.l.length<Math.min(2,D.baki)&&(D.agla-=dt)<0){D.agla=3.5;this.dushmanNaya()}
+  const c=Math.cos(r.h),s=Math.sin(r.h);let qr=null,qd=2.7;
+  for(let i=D.l.length-1;i>=0;i--){const e=D.l[i];e.t+=dt;const dx=r.x-e.x,dz=r.z-e.z,d=Math.hypot(dx,dz);let tx,tz;const saf=d<13;if(saf){const f=e.t%7<4.6?.1:-3.4,l=e.sd*1.42;tx=r.x+c*f-s*l;tz=r.z+s*f+c*l;e.ri=R.length-1}else{while(e.ri<R.length-1&&Math.hypot(R[e.ri][0]-e.x,R[e.ri][1]-e.z)<4)e.ri++;tx=R[e.ri][0];tz=R[e.ri][1]}
+   const a=Math.atan2(tz-e.z,tx-e.x),td=Math.hypot(tx-e.x,tz-e.z),al=(tx-e.x)*Math.cos(e.h)+(tz-e.z)*Math.sin(e.h),tv=saf?cl(r.v+al*1.6,0,19):cl(r.v+5,8,19),dh=saf&&td<2.4?wr(r.h-e.h):wr(a-e.h);e.v+=(tv-e.v)*Math.min(1,dt*2.6);const mr=cl(dh*3.2,-2.4,2.4);e.h=wr(e.h+mr*dt);e.x+=Math.cos(e.h)*e.v*dt;e.z+=Math.sin(e.h)*e.v*dt;if(saf&&td<3){const k=1-Math.exp(-dt*2.4);e.x+=(tx-e.x)*k*.55;e.z+=(tz-e.z)*k*.55}const w={x:e.x,z:e.z};if(this.push(w,.35))e.v*=.96;e.x=w.x;e.z=w.z;e.ln+=(cl(mr*e.v*.03,-.4,.4)-e.ln)*Math.min(1,dt*6);e.sp+=e.v*dt/.29;
+   if(d>46){const p=R[Math.max(0,R.length-16)];e.x=p[0];e.z=p[1];e.ri=R.length-16}
+   // goli: peechay se
+   if((e.goli-=dt)<0&&d>4&&d<26){e.goli=2.2+Math.random()*1.8;this.law.flash?.(V.set(e.x+Math.cos(e.h)*.8,1.35,e.z+Math.sin(e.h)*.8).clone(),i%3);this.snd.shot?.(d);if(Math.random()<cl(.62-d*.018-Math.abs(r.yr||0)*.25,.08,.6)){this.law.hurt(7,e.x,e.z);if(this.law.hp<=6){this.nakaam('Shani zakhmi ho gaya. Dobara koshish karein.');return}}}
+   // barabar aa kar takkar
+   const la=-(e.x-r.x)*s+(e.z-r.z)*c,ag=(e.x-r.x)*c+(e.z-r.z)*s;e.tk-=dt;if(Math.abs(la)<.95&&Math.abs(ag)<1.5&&e.tk<0){e.tk=1.6;const zor=Math.abs(r.st||0)>.35&&Math.sign(r.st)===Math.sign(la);this.snd.takkar?.(.5,1);this.cam.sk=.35;if(zor){this.dushmanGira(e,i);continue}r.lv=(r.lv||0)-Math.sign(la)*2.4;this.law.hurt(4,e.x,e.z)}
+   if(d<qd&&Math.abs(ag)<1.7){qd=d;qr=e}}
+  D.pas=qr;if(this.laat_){this.laat_.t+=dt;if(!this.laat_.lg&&this.laat_.t>.16){this.laat_.lg=1;const e=this.laat_.e,i=D.l.indexOf(e);if(i>=0&&Math.hypot(e.x-r.x,e.z-r.z)<3.3){this.mukkaAwaz(1);this.dushmanGira(e,i)}}if(this.laat_&&this.laat_.t>.5)this.laat_=null}else if(qr)this.act='Kala laat maare!';
+  for(const g of D.girey){g.t+=dt;const k=Math.exp(-dt*2);g.x+=g.vx*dt;g.z+=g.vz*dt;g.vx*=k;g.vz*=k}
+  this.hud_('Gunday baqi: '+D.baki,1-D.baki/D.n);if(D.baki<=0&&(D.jt=(D.jt||0)+dt)>1.8){this.jaoKaam(this.k+1)}},
+ dushmanGira(e,i){const D=this.dushman;D.l.splice(i,1);D.baki--;D.agla=2.4;this.cam.sk=.4;this.snd.takkar?.(.8,1);this.TK()?.uraao(e.x,.5,e.z,18,3,'s');const c=Math.cos(e.h),s=Math.sin(e.h);this.rides.push({t:'bike',c:2,x:e.x-s*e.sd*.6,z:e.z+c*e.sd*.6,h:e.h+.5,v:0,tip:1});D.girey.push({Z:e.Z,x:e.x+c*1.2,z:e.z+s*1.2,h:e.h,vx:c*e.v*.55,vz:s*e.v*.55,t:0});if(D.baki>0)this.sub(D.baki+' baqi!',1.4);else this.sub('Sab gir gaye!',1.8)},
+ laatMaaro(){const D=this.dushman;if(!D?.pas||this.laat_)return;this.laat_={t:0,e:D.pas,lg:0};this.hawaAwaz(1.3)},
+ log5(q,dt){const r=this.PL.ride,D=this.dushman;if(this.kalaSath&&r&&r.t==='bike'&&!this.PL.tr){const c=Math.cos(r.h),s=Math.sin(r.h),b=this.bol,vs=b&&b.k==='kl'?Bol.vis(b.id,b.t):{v:[],z:0},o={gaari:1,vis:vs.v,zor:vs.z,emo:q.bachao?{dar:.6,ghussa:.4}:{gham:.7},tika:this.haathB(r,-.03,.2,1.0),look:V.set(r.x+c*9+Math.sin(this.t*.6)*4*s,1.4,r.z+s*9-Math.sin(this.t*.6)*4*c)};if(this.laat_){const e=this.laat_.e,u=Math.sin(cl(this.laat_.t/.42)*PI),la=Math.sign(-(e.x-r.x)*s+(e.z-r.z)*c)||1,f=[r.x-c*.2-s*la*(.25+.95*u),.45+.55*u,r.z-s*.2+c*la*(.25+.95*u),cl(u*1.6)];o.tika={...o.tika,[la>0?'R Foot':'L Foot']:f};o.look=V.set(e.x,1.2,e.z)}else if(D?.pas)o.look=V.set(D.pas.x,1.3,D.pas.z);this.kl.chalao('ride',r.x-c*.36,r.y||0,r.z-s*.36,r.h,dt,o).dikhao([1,1,1],.6,1,r.lean||0,r.pt||0)}
+  if(q.bachao&&D&&!this.band){for(const e of D.l){this.drawV('bike',2,e.x,0,e.z,e.h,e.ln,1,e.sp,e.ln*.4,0,1,{t:'bike',c:2,v:e.v});e.Z.chalao('ride',e.x,0,e.z,e.h,dt,{gaari:1,tika:this.haathB(e,.165,.33,1.04,e.ln*.4),look:V.set(this.PL.x,1.4,this.PL.z),emo:{ghussa:.9}}).dikhao([1,1,1],1,1,e.ln)}
+   for(const g of D.girey)if(!D.l.some(e=>e.Z===g.Z)&&Math.hypot(g.x-this.PL.x,g.z-this.PL.z)<70)g.Z.chalao('dhakel',g.x,this.floorY(g.x,g.z),g.z,g.h+PI,dt,{once:1,v:g.t<.45?1:0,fd:.08,look:null,emo:{dar:1},dobara:g.t<=dt*1.01}).dikhao([1,1,1],1)}},
+ step5(q,dt,N){if(q.bachao){this.bachaoStep(q,dt,N);return 1}return 0}};

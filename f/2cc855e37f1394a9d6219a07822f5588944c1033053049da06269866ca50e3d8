@@ -1,0 +1,9 @@
+// Kahani ke jumle: awaz, waqt, aur har lamhe munh ki shakal (bol.json: 25 baar fi second)
+const FPS=25;export const NAAM={h1:'Shani',ab:'Abba',am:'Amma',hz:'Hamza',bh:'Bholu',nv:'Naveed',hj:'Haji sahab',kl:'Kala',mn:'Munshi',dl:'Dulha',bj:'Baji',mk:'Malik Sahab',g1:'Shoka',g2:'Jeera',g3:'Lala',rf:'Rafiq',sf:'Ustad Shafi',dc:'Doctor',ch:'Chowkidar',us:'Miss',sp:'Inspector',x1:''};
+export const Bol={d:null,buf:{},base:'',
+ async load(base,snd){this.snd=snd;if(this.d)return;this.base=base+'film/';const J=await fetch(this.base+'bol.json').then(r=>r.json());for(const k in J){const s=atob(J[k].f),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);J[k].f=a}this.d=J},
+ // awazein pehle se le lo
+ async lao(ids){const A=this.snd?.A;if(!A)return;await Promise.all(ids.map(async i=>{if(this.buf[i]||!this.d[i]?.a)return;try{const b=await fetch(this.base+i+'.mp3');if(!b.ok)return;this.buf[i]=await A.decodeAudioData(await b.arrayBuffer())}catch{}}))},
+ play(id,g=1){const A=this.snd?.A,b=this.buf[id];if(!A||!b||this.snd.chupSab)return null;const s=A.createBufferSource(),v=A.createGain();s.buffer=b;v.gain.value=g;s.connect(v);v.connect(this.snd.m2||this.snd.m);s.start();return{s,v,t0:A.currentTime,A,stop(){try{v.gain.setTargetAtTime(0,A.currentTime,.03);s.stop(A.currentTime+.2)}catch{}},get t(){return A.currentTime-this.t0},gain(x){v.gain.setTargetAtTime(x,A.currentTime,.1)}}},
+ len(id){return this.d[id].d},
+ vis(id,t){const q=this.d[id],f=q.f,n=f.length/5,x=(t+.05)*FPS;if(x<0||x>=n)return{v:[],z:0};const i=Math.floor(x)*5;const v=[];if(f[i+1])v.push([f[i],f[i+1]/200]);if(f[i+3])v.push([f[i+2],f[i+3]/200]);return{v,z:f[i+4]/255}}};

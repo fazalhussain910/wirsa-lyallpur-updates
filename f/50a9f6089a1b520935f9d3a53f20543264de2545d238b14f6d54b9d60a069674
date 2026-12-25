@@ -1,0 +1,30 @@
+// Mission 4: Register. Raat, munshi ke daftar mein chori chupay ghusna, pakre jane par larai, phir police se bhaagna.
+import * as THREE from 'three';
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),PI=Math.PI,V=new THREE.Vector3();
+export function mission4(K){const{at,ROAD}=K,H=K.ghar(),U=K.khulla(2,186,1),q=at(2,U,ROAD(2)+1.5),D={x:q[0],z:q[1],h:q[2],u:U,k:2};K.DF=D;const R2=ROAD(2);
+ const mbPar=(u,w,h=0,v=0)=>()=>{const a=at(2,u,w);K.mbRakho(a[0],a[1],a[2]+h);K.sawarMb(v)},ruk=at(2,U-64,R2-1.6),chup=()=>{const a=at(2,U-60,R2+.9);K.go(a[0],a[1],a[2]);K.mbRakho(ruk[0],ruk[1],ruk[2]);K.saath=0;K.bhRakho(ruk[0]-1.1,ruk[1]-.3,ruk[2]);K.pehraShuru()},
+  ghr=()=>{const a=at(7,H.U+2,ROAD(7)-1.7);K.go(a[0],a[1],a[2]+PI);K.mbRakho(a[0],a[1],a[2]+PI);K.sawarMb(0);K.saath=1;K.bhRakho(a[0],a[1],0)};
+ return[
+ {film:'mansooba',raat:1,param:H.g,cp:()=>K.go(H.D[0],H.D[1],H.h),baad:ghr},
+ {t:'Bholu ke saath munshi ke daftar jayein (Karkhana Bazaar)',chalao:[ruk[0],ruk[1],10],raat:1,maaf:1,baat:['r05','r06','r07','r08'],cp:ghr,baad:chup},
+ {t:'Torch ki roshni se bach kar daftar ke darwazay tak pohanchein. Bhaagne ki awaz aati hai!',pehra:1,raat:1,maaf:1,film:'daftar',param:D,cp:chup,baad:()=>{K.pr=null;K.go(D.x,D.z,D.h-PI/2)}},
+ {t:'Chowkidaron ko harayein, phir bhaagein!',larai:()=>{const p=(u,w)=>{const a=at(2,U+u,w);return{x:a[0],z:a[1]}};return[[{k:'g1',...p(-3.4,R2-.6),hp:42,zor:7},{k:'g2',...p(3.2,R2-.9),hp:42,zor:7},{k:'g3',...p(0,R2-3.4),hp:42,zor:7}],{bheed:0,m:[at(2,U,R2-2)[0],at(2,U,R2-2)[1]]}]},raat:1,film:'bhaago',param:D,cp:()=>{K.pr=null;K.go(D.x,D.z,D.h-PI/2)},baad:()=>{mbPar(U-6,-(R2-1.7),PI,5)();K.saath=1;K.bhRakho(D.x,D.z,0)}},
+ {t:'Police aa gayi! Un ki nazron se ojhal ho jayein',police:2,raat:1,cp:()=>{mbPar(U-6,-(R2-1.7),PI,5)();K.saath=1;K.bhRakho(D.x,D.z,0)}},
+ {t:'Register le kar ghar jayein',jao:[H.D[0],H.D[1],7],kahin:1,raat:1,maaf:1,film:'sach',cp:ghr,baad:()=>{K.saath=0;K.go(H.D[0],H.D[1],H.h);const a=at(7,H.U-3.6,ROAD(7)-1.25);K.mbRakho(a[0],a[1],a[2]+PI)}}]}
+export const M4={
+ sawarMb(v=0){const r=this.mb,i=this.rides.indexOf(r);if(i>=0)this.rides.splice(i,1);r.v=v;this.PL.ride=r;this.PL.x=r.x;this.PL.z=r.z;this.PL.h=r.h;Object.assign(this.cam,{yaw:r.h,p:.13,lr:r,sn:0,t:0})},
+ // ---------- raat ----------
+ raat(on){this.rt_=on},
+ // ---------- pehra ----------
+ pehraShuru(){const U=this.DF.u,R=this.ROAD(2),G=(k,l,s,ph)=>({k,l,i:0,s:s,t:ph,u:l[0][0],w:l[0][1],h:0,v:0,Z:this.zin(k)});this.pr={shak:0,G:[G('g1',[[U-44,R+1],[U-26,R+1]],1.05,1),G('g2',[[U-22,R-2.4],[U-22,-(R-2)],[U-8,-(R-2)],[U-8,R-2.4]],1.15,0),G('g3',[[U+5,R+.9],[U-13,R+.9]],.95,2.4)]};const a0=this.at(2,0,0)[2];for(const g of this.pr.G){const q=this.at(2,g.u,g.w);g.x=q[0];g.z=q[1];g.h=a0}},
+ pehraStep(q,dt,N){if(!this.pr)this.pehraShuru();const P=this.PL,D=this.DF,p=this.pr,vp=P.ride?6:P.v;let dekh=0,kh=99;
+  for(const g of p.G){const T=g.l[(g.i+1)%g.l.length],q=this.at(2,T[0],T[1]),dx=q[0]-g.x,dz=q[1]-g.z,d=Math.hypot(dx,dz);if(g.t>0){g.t-=dt;g.v=0;if(g.t<1.1){g.h=wr(g.h+cl(wr(Math.atan2(dz,dx)-g.h),-2.6*dt,2.6*dt))}else g.h+=Math.sin(this.t*1.1+g.x)*.25*dt}else if(d<.25){g.i=(g.i+1)%g.l.length;g.t=2.4}else{g.v=g.s;g.x+=dx/d*g.s*dt;g.z+=dz/d*g.s*dt;g.h=wr(g.h+cl(wr(Math.atan2(dz,dx)-g.h),-3*dt,3*dt))}
+   const ex=P.x-g.x,ez=P.z-g.z,e=Math.hypot(ex,ez),a=Math.abs(wr(Math.atan2(ez,ex)-g.h));kh=Math.min(kh,e);g.dk=0;if(e<11&&a<.5&&this.ray(g.x,1.5,g.z,P.x,1.2,P.z)>=1){g.dk=1;dekh+=(1.5-e/11)*(vp>2.4?1.5:vp>.3?1:.65)}else if(e<8&&vp>2.6){dekh+=.55*(1-e/9);g.sun=.6}else if(e<1.6)dekh+=1.2}
+  p.shak=dekh?Math.min(1,p.shak+dekh*dt*1.05):Math.max(0,p.shak-dt*.14);N(D.x,D.z,.7,Math.hypot(P.x-D.x,P.z-D.z)>20?10:2.4);this.hud_(p.shak>.6?'CHUPEIN! Shak ho raha hai':dekh?'Koi dekh raha hai...':kh<9?'Aahista. Chowkidar qareeb hai':'Shak',p.shak);
+  if(p.shak>=1){this.nakaam('Chowkidar ne dekh liya!');return}if(Math.hypot(P.x-D.x,P.z-D.z)<1.9&&!P.ride)this.act='tala khol kar andar jayein'},
+ torch_(i,x,z,h,laal){if(!this.tch){const g=new THREE.CircleGeometry(11,22,-.5,1);g.rotateX(-PI/2);this.tch=[0,1,2].map(()=>{const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{c:{value:new THREE.Color('#ffe0a0')}},vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;uniform vec3 c;void main(){float r=length(p.xz)/11.,a=abs(atan(p.z,p.x))/.5;gl_FragColor=vec4(c,(1.-smoothstep(.55,1.,a))*(1.-smoothstep(.1,1.,r))*.5);}',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));m.userData.noAO=1;m.frustumCulled=false;this.S.add(m);return m})}const m=this.tch[i];m.visible=true;m.position.set(x+Math.cos(h)*.4,.2,z+Math.sin(h)*.4);m.rotation.y=-h;m.material.uniforms.c.value.set(laal?'#ff7a50':'#ffe0a0');this.tcT=this.t},
+ pehraLog(dt){const p=this.pr;if(!p)return;p.G.forEach((g,i)=>{const y=this.floorY(g.x,g.z),c=Math.cos(g.h),s=Math.sin(g.h);g.y=g.y===undefined?y:g.y+(y-g.y)*Math.min(1,dt*9);g.Z.chalao(g.v?'walk3':'sun',g.x,g.y,g.z,g.h,dt,{v:g.v?cl(g.v/(this.L.J.ref?.walk3||1.3),.6,1.4):1,mur:30,look:g.dk?V.set(this.PL.x,1.5,this.PL.z):V.set(g.x+c*6,.9,g.z+s*6),emo:g.dk?{ghussa:.8}:{sakht:.4},tika:{'R Hand':[g.x+c*.34-s*.2,g.y+1.1,g.z+s*.34+c*.2,.9]}}).dikhao([1,1,1],.3);this.torch_(i,g.x,g.z,g.h,g.dk||g.sun>0);g.sun=(g.sun||0)-dt})},
+ // ---------- police se bachna ----------
+ policeStep(q,dt){const L=this.law;if(!this.ps){this.ps={t:0};L.star(q.police);this.sub('Tez! Police ki nazron se door niklein!',3)}this.ps.t+=dt;this.hud_(L.stars?'Police peechay hai':'Bach gaye!',undefined);if(this.ps.t>3&&!L.stars){this.ps=null;this.jaoKaam(this.k+1)}},
+ step4(q,dt,N){this.rt_=!!q.raat;if(this.tch&&this.t-(this.tcT||0)>.15)for(const m of this.tch)m.visible=false;if(q.pehra){this.pehraStep(q,dt,N);return 1}if(q.police){this.policeStep(q,dt);return 1}return 0},
+ log4(q,dt){if(q.pehra&&!this.band)this.pehraLog(dt)}};

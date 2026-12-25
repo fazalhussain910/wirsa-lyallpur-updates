@@ -1,0 +1,111 @@
+// Circular Road, MA Jinnah Road, Sargodha Road: asli 360 tasveeron se dekh kar banaya hua hissa (refs/*/spec.md)
+// Duniya ke seedhe naqshe par: +x = Ghanta Ghar se bahar (shumal mashriq), +z = janoob mashriq.
+import * as THREE from 'three';import {rnd,pick,lerp,clamp,frame,FR,wx,wz,canvasTex,Mesher,Pen} from './kit.js';import {RD,cuts,R0,opn,shops} from './city.js';
+export const civMap=[],veg=[],park=[],cSign=[];
+const PI=Math.PI,H=PI/2;
+// kis taraf munh: W = -x, E = +x, S = +z, N = -z
+const DIR={W:H,E:-H,S:0,N:PI};
+export function civil(K){const{S,U,Ud,T,building,plane,shade,place,solid,lsolid,mP,mB,mR,mA,mS,mW,mG,mK,mKs,mC,mT,mM,mPd,mCl,cyl,cone,sph,C,WH}=K;
+ const mCr=new Pen(U,14,1.2,.6),Y=C('#e2b21a'),BK=C('#1f2024'),IR=C('#23272a'),GAL=C('#9ea3a5');
+ const at=(d,x,z,fn)=>{frame(DIR[d]??d,x,z);fn();frame()};
+ const tr=(k,x,z,h,y=.1,col=1)=>{veg.push([k,x,y,z,rnd()*6,h]);if(col)solid(x,z,.3,.3,0,0,3)};
+ // ---------- likhai ----------
+ const SG=[];const sgi=(u,e,bg='#1f6b3f',fg='#fff')=>{const k=u+e+bg;let i=SG.findIndex(q=>q.k===k);if(i<0){i=SG.length;SG.push({k,u,e,bg,fg})}return i};
+ const sMat=new THREE.MeshStandardMaterial({roughness:.5});const Sg=new Mesher(sMat,{cast:false,far:300}),pS=new Pen(Sg,0,1,.5),SCC=4,SRR=32,uvS=i=>{const a=i%SCC,b=i/SCC|0;return[(a+.004)/SCC,(a+.996)/SCC,1-(b+.98)/SRR,1-(b+.02)/SRR]};
+ const sign=(x0,x1,y0,y1,z,i)=>pS.quad([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z],WH,uvS(i));
+ // board: dabba + likhai (dono taraf agar b2)
+ const board=(x0,x1,y0,y1,z,i,b2=0,fr=IR)=>{mK.box(x0-.05,x1+.05,y0-.05,y1+.05,z-.12,z-.01,fr);sign(x0,x1,y0,y1,z,i);if(b2)pS.quad([x1,y0,z-.13],[x0,y0,z-.13],[x0,y1,z-.13],[x1,y1,z-.13],WH,uvS(i))};
+ // ---------- buniyadi cheezein ----------
+ const kerb=(x0,z0,x1,z1,h=.2,w=.3)=>{const L=Math.hypot(x1-x0,z1-z0),a=Math.atan2(z1-z0,x1-x0),n=Math.round(L/.95),s=L/n;if(L<.5)return;frame(a,x0,z0);for(let i=0;i<n;i++)mK.box(i*s,(i+1)*s,0,h,-w/2,w/2,i%2?Y:BK);frame()};
+ const slab=(m,t,x0,x1,z0,z1,y=.13)=>plane(x0,x1,z0,z1,y,m,t);
+ const pol=(m,x,z,y0,y1,r,c,r2=r)=>m.geo(cyl,place(x,(y0+y1)/2,z,0,r,y1-y0,r2),c);
+ const bar=(m,x,y,z,L,r,c,ry=0)=>m.geo(cyl,new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,ry,H,'YXZ')),new THREE.Vector3(r,L,r)),c);
+ // deewar: munh +z ki taraf, x0..x1, h oonchai; p = khambon ka fasla
+ const wall=(x0,x1,h,o={})=>{const m=o.m||mB,c=C(o.c||'#7a3b34'),p=o.p||3,t=o.t||.24,n=Math.max(1,Math.round((x1-x0)/p)),s=(x1-x0)/n,cp=C(o.cap||'#cbbfa9');m.box(x0,x1,0,h,-t,0,c);mP.box(x0-.04,x1+.04,h,h+.09,-t-.05,.05,cp);for(let i=0;i<=n;i++){const x=x0+i*s;m.box(x-.2,x+.2,0,h+.16,-t-.09,.09,c.clone().multiplyScalar(.88));mP.box(x-.25,x+.25,h+.16,h+.25,-t-.14,.14,cp)}if(o.grill){for(let i=0;i<(x1-x0)/.16;i++)mK.box(x0+i*.16,x0+i*.16+.02,h+.09,h+.7,-t/2-.01,-t/2+.01,IR);mK.box(x0,x1,h+.62,h+.66,-t/2-.02,-t/2+.02,IR)}lsolid(x0,x1,-t-.1,.1,0,h+.3);shade([x0,0],[x1,0],[x1,1.1],[x0,1.1],.5)};
+ // eent ke khambe, beech mein safed mehrabi takhte
+ const aS=(()=>{const s=new THREE.Shape(),w=1.16,h=1.9;s.moveTo(-w,0);s.lineTo(w,0);s.lineTo(w,h-.75);s.absarc(0,h-.75,w,0,PI,false);s.lineTo(-w,0);return new THREE.ExtrudeGeometry(s,{depth:.06,bevelEnabled:false,curveSegments:9})})();
+ const wallAr=(x0,x1,h=2.7)=>{const n=Math.round((x1-x0)/3),s=(x1-x0)/n;wall(x0,x1,h,{c:'#9a5240',p:s});for(let i=0;i<n;i++)mP.geo(aS,place(x0+(i+.5)*s,.3,0,0,s/3,1,1),C('#eee8da'))};
+ // safed khambe, gol topi, kaali jaali
+ const rail=(x0,x1,h=1.9,o={})=>{const p=o.p||3,n=Math.max(1,Math.round((x1-x0)/p)),s=(x1-x0)/n,pc=C(o.pc||'#e9e5d8'),ic=C(o.ic||'#1d2022');mP.box(x0,x1,0,.45,-.2,0,C(o.bc||'#d8cbb0'));for(let i=0;i<=n;i++){const x=x0+i*s;mP.box(x-.19,x+.19,0,h,-.29,.09,pc);mP.box(x-.25,x+.25,h,h+.08,-.35,.15,pc);mP.geo(sph,place(x,h+.24,-.1,0,.17,.17,.17),pc)}for(const y of[.55,h-.22])mKs.box(x0,x1,y,y+.045,-.12,-.08,ic);for(let i=0;i<(x1-x0)/.15;i++){const x=x0+i*.15;mK.box(x,x+.022,.45,h-.05,-.11,-.09,ic)}lsolid(x0,x1,-.3,.1,0,h+.3)};
+ // gate: do khambe aur jaali ke palle
+ const gate=(x0,x1,h=2.4,o={})=>{const pc=C(o.pc||'#ece7da'),ic=C(o.ic||'#e6e4dc');for(const x of[x0,x1]){mP.box(x-.32,x+.32,0,h+.5,-.5,.14,pc);mP.box(x-.4,x+.4,h+.5,h+.62,-.58,.22,pc);mP.geo(sph,place(x,h+.86,-.18,0,.26,.26,.26),pc);lsolid(x-.32,x+.32,-.5,.14,0,3)}const A=x0+.36,B=x1-.36;for(const y of[.15,h*.45,h-.1])mKs.box(A,B,y,y+.07,-.22,-.15,ic);for(let i=0;i<=(B-A)/.17;i++)mK.box(A+i*.17,A+i*.17+.03,.1,h+(i%4?0:.12),-.2,-.17,ic);mKs.box((A+B)/2-.05,(A+B)/2+.05,.1,h,-.23,-.14,ic);if(o.sh!==0)mKs.box(A,B,.15,h*.45,-.2,-.18,C(o.sc||'#30594a'));lsolid(A,B,-.24,-.1,0,h)};
+ // mehrabi gate board ke saath
+ const arch=(x0,x1,h,i,c='#2f7d4a')=>{for(const x of[x0,x1]){mP.box(x-.35,x+.35,0,h,-.7,0,C(c));lsolid(x-.35,x+.35,-.7,0,0,h)}mP.box(x0-.5,x1+.5,h,h+1.1,-.75,.05,C(c));mP.box(x0-.65,x1+.65,h+1.1,h+1.25,-.85,.15,C('#e9e2c8'));if(i!==undefined)sign(x0-.1,x1+.1,h+.12,h+1,.07,i);const cx=(x0+x1)/2,w=(x1-x0)/2;for(let j=0;j<8;j++){const a=PI*j/8,b=PI*(j+1)/8;mP.quad([cx+Math.cos(b)*w,h+1.25,.0],[cx+Math.cos(a)*w,h+1.25,.0],[cx+Math.cos(a)*w,h+1.25+Math.sin(a)*w*.28,.0],[cx+Math.cos(b)*w,h+1.25+Math.sin(b)*w*.28,.0],C(c))}};
+ // ---------- imarat: x -w/2..w/2, saamna z=0, gehrai peeche ----------
+ // o: w,d,fl,fh,c,t(trim),m(qalam),n(khirkiyan),ww,wh,sill,ar(mehraab),band,fin,par,base
+ const aG={};const arcG=(w,r)=>{const k=w.toFixed(2)+r.toFixed(2);if(aG[k])return aG[k];const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(-w/2,r+.02);s.lineTo(w/2,r+.02);s.lineTo(w/2,0);for(let i=1;i<9;i++){const a=PI*i/9;s.lineTo(Math.cos(a)*w/2,Math.sin(a)*r)}s.lineTo(-w/2,0);return aG[k]=new THREE.ExtrudeGeometry(s,{depth:.3,bevelEnabled:false})};
+ const imarat=o=>{const{w,d=12,fl=3,fh=3.4,n=6,ww=1.2,wh=1.5,sill=.9,band=0,fin=0,par=.9,ar=0,b0=0}=o,m=o.m||mP,c=C(o.c||'#d8cbb0'),t=C(o.t||'#e9e4d6'),X=w/2,s=w/n,Ht=fl*fh+b0,R=.3,dk=c.clone().multiplyScalar(.82),fr=C(o.fr||'#e4e2da');
+  m.box(-X,X,0,Ht,-d,-R,c);if(b0)m.box(-X,X,0,b0,-R,0,C(o.bc||'#6d5a4c'));
+  for(let f=0;f<fl;f++){const y=b0+f*fh,a=y+sill,b=a+wh;m.box(-X,X,y,a,-R,0,f?c:dk,c);m.box(-X,X,b,y+fh,-R,0,c);
+   for(let i=0;i<=n;i++){const e=i===0?-X:-X+(i-.5)*s+ww/2,g=i===n?X:-X+(i+.5)*s-ww/2;m.box(e,g,a,b,-R,0,c)}
+   for(let i=0;i<n;i++){const x=-X+(i+.5)*s,l=x-ww/2,r=x+ww/2;if(o.door&&f===0&&o.door.includes(i)){mW.box(l,r,y+.05,b,-R,-R+.06,C('#5a4030'));continue}mG.quad([l,a,-R+.02],[r,a,-R+.02],[r,b,-R+.02],[l,b,-R+.02],C('#808080'));mK.box(x-.03,x+.03,a,b,-R+.02,-R+.08,fr);mK.box(l,r,a+wh*.62,a+wh*.62+.05,-R+.02,-R+.07,fr);for(const q of[l,r-.06])mK.box(q,q+.06,a,b,-R+.02,-R+.09,fr);
+    if(ar){const rr=Math.min(ar,wh*.6);m.geo(arcG(ww,rr),place(x,b-rr,-R,0),c);if(o.sur){for(let j=0;j<8;j++){const A=PI*j/8,B=PI*(j+1)/8,q=(a,k)=>[x+Math.cos(a)*(ww/2+k),b-rr+Math.sin(a)*(rr+k),.04];mPd.quad(q(A,.0),q(A,.13),q(B,.13),q(B,.0),t)}mPd.box(l-.13,l,a,b-rr,0,.04,t);mPd.box(r,r+.13,a,b-rr,0,.04,t)}}
+    else if(o.sun)mPd.box(l-.15,r+.15,b+.05,b+.13,0,.5,t);
+    mPd.box(l-.1,r+.1,a-.08,a,0,.09,t)}
+   if(band)mP.box(-X-.05,X+.05,y+fh-.34,y+fh,-.05,band,t)}
+  if(fin){const k=Math.round(w/fin);for(let i=0;i<=k;i++){const x=clamp(-X+i*w/k,-X+.08,X-.08);mP.box(x-.09,x+.09,b0+(o.f0||0),Ht,-.05,band*.92||.3,t)}}
+  if(o.pil){const k=Math.round(w/o.pil);for(let i=0;i<=k;i++){const x=clamp(-X+i*w/k,-X+.22,X-.22);(o.pm||mP).box(x-.22,x+.22,0,Ht,0,.16,t)}}
+  // baghal ki khirkiyan
+  if(o.side!==0)for(let f=fl>1?1:0;f<fl;f++){const y=b0+f*fh+sill,k=Math.max(1,Math.round((d-2)/3.6));for(let i=0;i<k;i++){const z=-d+1.4+(i+.5)*(d-2)/k;for(const q of[-1,1]){const x=q*(X+.012),a=z-.55,b=z+.55,h=y+Math.min(wh,1.5);q>0?mG.quad([x,y,b],[x,y,a],[x,h,a],[x,h,b],C('#808080')):mG.quad([x,y,a],[x,y,b],[x,h,b],[x,h,a],C('#808080'));for(const v of[a-.06,b])mK.box(x-.03,x+.05*q+.0,y,h,v,v+.06,fr);mPd.box(x-.02,x+q*.4,h+.04,h+.13,a-.12,b+.12,t);mPd.box(x-.02,x+q*.1,y-.08,y,a-.1,b+.1,t)}}}
+  // munder
+  m.box(-X,X,Ht,Ht+par,-.2,0,c);m.box(-X,X,Ht,Ht+par,-d,-d+.2,c);m.box(-X,-X+.2,Ht,Ht+par,-d,0,c);m.box(X-.2,X,Ht,Ht+par,-d,0,c);mP.box(-X-.08,X+.08,Ht+par,Ht+par+.1,-.3,.12,t);mC.box(-X+.2,X-.2,Ht-.01,Ht+.05,-d+.2,-.2,C('#a9a294'));
+  if(o.tank!==0){mP.box(-X+1.2,-X+3.8,Ht,Ht+2.4,-d+1,-d+3.6,c);mKs.geo(cyl,place(-X+2.5,Ht+3.1,-d+2.3,0,.7,1.4,.7),C(pick(['#2f6fa8','#222326','#dedbd1'])))}
+  lsolid(-X,X,-d,0,0,Ht+1);shade([-X,0],[X,0],[X,1.8],[-X,1.8],.45);return Ht};
+ // door ki sada imarat
+ const door=(x,z,w,d,h,c,a=0)=>{frame(a,x,z);const k=C(c),fl=Math.round(h/3.3);mP.box(-w/2,w/2,0,h,-d/2,d/2,k);for(const[f,L,dd]of[[1,w,d],[-1,w,d]])for(let i=0;i<fl;i++){const y=i*3.3+1,q=Math.round(L/3.2);for(let j=0;j<q;j++){const l=-L/2+(j+.22)*L/q,r=l+L/q*.56,z=f*(dd/2+.02);f>0?mG.quad([l,y,z],[r,y,z],[r,y+1.5,z],[l,y+1.5,z],C('#777')):mG.quad([r,y,z],[l,y,z],[l,y+1.5,z],[r,y+1.5,z],C('#777'))}}for(let i=0;i<fl;i++)for(const f of[1,-1]){const y=i*3.3+1,q=Math.round(d/3.2);for(let j=0;j<q;j++){const l=-d/2+(j+.22)*d/q,r=l+d/q*.56,X=f*(w/2+.02);f>0?mG.quad([X,y,r],[X,y,l],[X,y+1.5,l],[X,y+1.5,r],C('#777')):mG.quad([X,y,l],[X,y,r],[X,y+1.5,r],[X,y+1.5,l],C('#777'))}}mP.box(-w/2-.1,w/2+.1,h,h+.9,-d/2-.1,d/2+.1,k.clone().multiplyScalar(.9));lsolid(-w/2,w/2,-d/2,d/2,0,h);frame()};
+ // bari batti: do bazu
+ const lamp=(x,z,a=0,two=1)=>{frame(a,x,z);pol(mKs,0,0,0,9,.075,GAL);mKs.box(-.18,.18,0,.35,-.18,.18,C('#c8c4b8'));for(const s of two?[-1,1]:[1]){for(let i=0;i<4;i++){const p=i/4,q=(i+1)/4,y=t=>9+Math.sin(t*H)*.7,X=t=>s*t*2.1;mK.quad([X(p),y(p)-.05,.04],[X(q),y(q)-.05,.04],[X(q),y(q)+.05,.04],[X(p),y(p)+.05,.04],GAL);mK.quad([X(q),y(q)-.05,-.04],[X(p),y(p)-.05,-.04],[X(p),y(p)+.05,-.04],[X(q),y(q)+.05,-.04],GAL)}mKs.box(s*2-.35,s*2+.35,9.62,9.74,-.13,.13,C('#d9dcdc'))}frame();solid(x,z,.16,.16,0,0,9)};
+ const poles=[];const khamba=(x,z,a)=>{frame(a,x,z);mC.geo(cyl,place(0,4.7,0,0,.14,9.4,.14),C('#b1aca0'));for(const y of[8.9,8.2])mK.box(-.06,.06,y,y+.12,-1,1,C('#54483a'));for(const q of[-.9,-.35,.35,.9])for(const y of[9.02,8.32])pol(mK,0,q,y,y+.16,.045,C('#6d2f22'));frame();solid(x,z,.18,.18,0,0,9)};
+ const taar=[];const line=(L)=>{for(let i=1;i<L.length;i++){const[a,b]=[L[i-1],L[i]],an=Math.atan2(b[1]-a[1],b[0]-a[0]),c=Math.cos(an),s=Math.sin(an);for(const[q,y]of[[-.9,9.2],[-.35,9.2],[.35,9.2],[.9,9.2],[-.6,8.5],[.6,8.5]])for(let j=0;j<8;j++){const f=t=>[lerp(a[0],b[0],t)-s*q,y-Math.sin(t*PI)*.7,lerp(a[1],b[1],t)+c*q];taar.push(...f(j/8),...f((j+1)/8))}}};
+ // gol kata hua pauda, safed tana
+ const topi=(x,z,r=1,y=.2)=>{pol(mK,x,z,y,y+1.3,.055,C('#efece2'));for(const[a,b,c,k]of[[0,1.5,0,2.4],[.12,1.95,.1,2],[-.1,2.3,-.08,1.4]])veg.push(['hedge',x+a*r,y+b*r-.35,z+c*r,rnd()*6,k*r]);solid(x,z,.14,.14,0,0,2)};
+ const jhari=(x,z,s=1.6,y=.13)=>{veg.push(['hedge',x,y,z,rnd()*6,s]);veg.push(['hedge',x+.15,y+.25*s,z-.1,rnd()*6,s*.8])};
+ const bbd=(x,z,a,w,h,y,i)=>{frame(a,x,z);for(const s of w>4?[-w*.35,w*.35]:[0])pol(mKs,s,-.1,0,y,.09,GAL);if(i!==undefined)board(-w/2,w/2,y,y+h,0,i,1);else{for(const Y_ of[y,y+h/2,y+h])mKs.box(-w/2,w/2,Y_-.04,Y_+.04,-.14,-.06,C('#77797a'));for(let k=0;k<=6;k++)mK.box(-w/2+k*w/6-.03,-w/2+k*w/6+.03,y,y+h,-.13,-.07,C('#77797a'))}frame();solid(x,z,.2,.2,0,0,3)};
+ const chhatri=(x,z,c)=>{pol(mK,x,z,.1,2.3,.025,GAL);mCl.geo(cone,place(x,2.35,z,rnd(),1.25,.42,1.25),C(c));mW.box(x-.55,x+.55,.8,.9,z-.35,z+.35,C('#8a5f3a'));for(const s of[-.45,.45])mK.box(x+s-.03,x+s+.03,.1,.8,z-.3,z+.3,C('#6b4a2c'));solid(x,z,.55,.4,0,0,1.2)};
+ // jaali wala loha khamba (tower)
+ const jaaliT=(x,z,h,w=1.2,c='#7d5a44')=>{const k=C(c);frame(0,x,z);for(const a of[-1,1])for(const b of[-1,1])mKs.geo(cyl,new THREE.Matrix4().compose(new THREE.Vector3(a*w*.31,h/2,b*w*.31),new THREE.Quaternion().setFromEuler(new THREE.Euler(-b*w*.38/h,0,a*w*.38/h)),new THREE.Vector3(.05,h,.05)),k);const n=Math.round(h/1.3);for(let i=0;i<n;i++){const y=i*h/n,y2=(i+1)*h/n,q=lerp(w/2,w*.12,i/n),r=lerp(w/2,w*.12,(i+1)/n),f=i%2?1:-1;for(const s of[-1,1]){mK.quad([-f*q,y,s*q],[-f*q+.07,y,s*q],[f*r+.07,y2,s*r],[f*r,y2,s*r],k);mK.quad([s*q,y,f*q],[s*q,y,f*q-.07],[s*r,y2,-f*r-.07],[s*r,y2,-f*r],k)}}frame();solid(x,z,w/2,w/2,0,0,h)};
+ const car=(n,x,z,h)=>park.push({n,x,z,h}),bk=(x,z,h,n=1,dx=0,dz=.72)=>{for(let i=0;i<n;i++)park.push({n:'bike',x:x+dx*i,z:z+dz*i,h:h+(rnd()-.5)*.16})};
+ const gaari=()=>pick(['mehran','mehran','carry']);
+ // =================================================================
+ //                          SARKEIN
+ // =================================================================
+ const G=T.grass,P1=T.pave,P2=T.pave2,DU=T.dust,Z0=-478,Z1=402;
+ const cx=365,jx=583,[cr,jr,kr,sr,xr]=RD.map(q=>q.road);cr;
+ const CL=cx-cr,CR=cx+cr,JL=jx-jr,JR=jx+jr; // 352, 378, 571.6, 594.4
+ RD[0].op=[[26,50],[112,142],[466,490],[826,868]];RD[1].op=[[28,48],[362,374],[468,488],[834,866]];RD[3].op=[[-10,32],[214,248],[518,545]];
+ // ghar ke tukre: har block ek footpath + zameen
+ const NZ=[[Z0,-440-xr],[-440+xr,-kr],[kr,372-sr],[372+sr,Z1+26]];
+ for(const[a,b]of NZ){slab(P2,2,CR,CR+4,a,b);slab(P2,2,JL-4,JL,a,b);slab(DU,7,CR+4,JL-4,a,b,.125);kerb(CR+.15,a,CR+.15,b);kerb(JL-.15,a,JL-.15,b);for(const z of[a,b])if(z>Z0&&z<Z1+20)kerb(CR,z+(z===a?.15:-.15),JL,z+(z===a?.15:-.15))}
+ for(const[a,b]of[[Z0,372-sr],[372+sr,Z1+26]]){slab(P2,2,JR,JR+3,a,b);slab(DU,7,JR+3,1310,a,b,.125);kerb(JR+.15,a,JR+.15,b)}
+ kerb(JR,372-sr-.15,1290,372-sr-.15);kerb(JR,372+sr+.15,1290,372+sr+.15);
+ slab(P2,2,JR,1290,372-sr-3.2,372-sr,.132);slab(P2,2,JR,1290,372+sr,372+sr+3.2,.132);
+ // bazaar wali taraf: footpath, Kachehri/Chiniot/Rail bazaar ke munh khule
+ for(const[a,b]of[[Z0,-364],[-338,-6.2],[6.2,338],[384,Z1+26]]){slab(P2,2,346.4,CL,a,b);kerb(CL-.15,a,CL-.15,b)}
+ civMap.push(['#d9c7a2',CR,Z0,JL-CR,Z1-Z0+20],['#c8bd8e',JR,Z0,700,372-sr-Z0]);
+ // map par sarkein dobara (block ke oopar)
+ civMap.push(['#efe6d2',CR,-kr,JL-CR,kr*2],['#efe6d2',CR,-440-xr,JL-CR,xr*2],['#efe6d2',CR,372-sr,JL-CR,sr*2]);
+ // ---- lakeerein ----
+ const dash=(k)=>{const q=RD[k],c=C('#d9d6ca');frame(q.a,q.x,q.z);const a=q.med;for(let u=0;u<q.len;u+=6){if(opn(q,u)||opn(q,u+5.9))continue;for(const s of[-1,1]){if(a)mK.quad([u,.012,s*(a+.5)+.06],[u+6,.012,s*(a+.5)+.06],[u+6,.012,s*(a+.5)-.06],[u,.012,s*(a+.5)-.06],c);mK.quad([u,.012,s*(q.road-.45)+.06],[u+6,.012,s*(q.road-.45)+.06],[u+6,.012,s*(q.road-.45)-.06],[u,.012,s*(q.road-.45)-.06],c);const m=a?(a+q.road)/2:0;if(a||s>0)mK.quad([u,.012,s*m+.07],[u+2.6,.012,s*m+.07],[u+2.6,.012,s*m-.07],[u,.012,s*m-.07],c)}}frame()};for(let k=0;k<RD.length;k++)dash(k);
+ const zeb=(x0,x1,z0,z1,al)=>{const c=C('#e4e1d6');if(al)for(let z=z0;z<z1;z+=1)mK.quad([x0,.014,z+.5],[x1,.014,z+.5],[x1,.014,z],[x0,.014,z],c);else for(let x=x0;x<x1;x+=1)mK.quad([x,.014,z1],[x+.5,.014,z1],[x+.5,.014,z0],[x,.014,z0],c)};
+ zeb(CL,CR,-12,-9,0);zeb(CL,CR,9,12,0);zeb(CR+2,CR+5,-kr,kr,1);zeb(JL-5,JL-2,-kr,kr,1);zeb(CL,CR,372-sr-4,372-sr-1,0);zeb(JL,JR,372-sr-4,372-sr-1,0);zeb(JR+1,JR+4,372-sr,372+sr,1);
+ // ---- Circular Road ki darmiyani concrete deewar, peele kaale teer ----
+ const seg=(q,f)=>{let u=0;for(const g of[...(q.op||[]).slice().sort((a,b)=>a[0]-b[0]),[q.len,q.len]]){if(g[0]>u)f(Math.max(0,u),g[0]);u=g[1]}};
+ frame(RD[0].a,RD[0].x,RD[0].z);seg(RD[0],(a,b)=>{const n=Math.round((b-a)/1.6),s=(b-a)/n;for(let i=0;i<n;i++){const x=a+i*s,e=x+s,m=.5;for(const f of[1,-1]){const Q=(u,y)=>{const t=y/.95,z=f*lerp(.42,.12,Math.pow(t,.7));return[u,y,z]},qd=(p,q,r,t,c)=>f>0?mKs.quad(p,q,r,t,c):mKs.quad(q,p,t,r,c),dr=f>0?1:-1,X=v=>dr>0?x+v:e-v;
+   // teer: do tirchi patiyan, neeche se beech aur beech se oopar
+   const L=X(0),h0=0,h1=.475,h2=.95,g=dr*s*.5,k=dr*.5;for(const[c,o]of[[Y,0],[BK,s*.5]]){const o1=X(o),o2=X(o+s*.5);const j=.42*dr;const p=(xx)=>clamp(xx,Math.min(a,b),Math.max(a,b));const A=[p(o1),p(o2)],B=[p(o1+j),p(o2+j)];qd(Q(Math.min(...A),h0),Q(Math.max(...A),h0),Q(Math.max(...B),h1),Q(Math.min(...B),h1),c);qd(Q(Math.min(...B),h1),Q(Math.max(...B),h1),Q(Math.max(...A),h2),Q(Math.min(...A),h2),c)}}
+  mKs.quad([x,.95,.12],[e,.95,.12],[e,.95,-.12],[x,.95,-.12],C('#33343a'))}for(const x of[a,b])mKs.box(x-.12,x+.12,0,.96,-.36,.36,Y);lsolid(a,b,-.42,.42,0,1)});frame();
+ // ---- MA Jinnah Road ki hari patti ----
+ const hari=(k,fn)=>{const q=RD[k],w=q.med;frame(q.a,q.x,q.z);seg(q,(a,b)=>{plane(a,b,-w,w,.2,G,2);const n=Math.round((b-a)/.95),s=(b-a)/n;for(let i=0;i<n;i++)for(const f of[-1,1])mK.box(a+i*s,a+(i+1)*s,0,.27,f*(w-.02),f*(w+.2),i%2?Y:BK);for(const x of[a,b])mKs.box(x-.1,x+.1,0,.27,-w-.2,w+.2,Y);const X=(u,v)=>[wx(u,v),wz(u,v)];fn(a,b,X)});frame()};
+ hari(1,(a,b,X)=>{let i=0;for(let u=a+4;u<b-3;u+=6,i++){const[x,z]=X(u,(rnd()-.5)*.5),k=i%6;frame();if(k===0)lamp(x,z,0);else if(k===3)veg.push(['date',x,.2,z,rnd()*6,5+rnd()]),solid(x,z,.25,.25,0,0,3);else if(k%2)topi(x,z,1);else jhari(x,z,1.7,.2);frame(RD[1].a,RD[1].x,RD[1].z)}for(let u=a+1;u<b;u+=1.7){const[x,z]=X(u,(rnd()-.5)*2.4);veg.push(['grass',x,.2,z,rnd()*6,.8+rnd()*.7])}});
+ hari(3,(a,b,X)=>{let i=0;for(let u=a+4;u<b-3;u+=6,i++){const[x,z]=X(u,0),k=i%4;frame();if(k===0)lamp(x,z,H);else if(k===2)veg.push([i%8===2?'fan':'date',x,.2,z,rnd()*6,i%8===2?3.4:5+rnd()*.6]),solid(x,z,.25,.25,0,0,3);else jhari(x,z,1.5,.2);frame(RD[3].a,RD[3].x,RD[3].z)}});
+ // ---- Sarkon ke aakhir: containers aur naka ----
+ const cont=(x,z,a,c)=>{frame(a,x,z);const k=C(c);mCr.box(-3.03,3.03,.12,2.7,-1.22,1.22,k);for(const s of[-3.03,3.03])for(const t of[-1.22,1.22])mKs.box(s-.07,s+.07,.05,2.75,t-.07,t+.07,k.clone().multiplyScalar(.7));lsolid(-3.05,3.05,-1.25,1.25,0,2.8);frame()};
+ const CC=['#8a3324','#2f5a86','#3f6b4a','#a8641f','#6d7275'];let ci=0;const band=(x0,x1,z,hor=1)=>{for(let v=x0+3.1;v<x1+2;v+=6.25){const c=CC[ci++%5];hor?cont(v,z,0,c):cont(z,v,H,c)}};
+ band(CL-5,CR+5,Z0-1.5);band(JL-5,JR+5,Z0-1.5);band(CL-5,CR+5,Z1+22);band(JL-5,JR+5,Z1+22);band(372-sr-5,372+sr+5,1284,0);
+ const X=K2({at,tr,sgi,sign,board,kerb,slab,pol,bar,wall,wallAr,rail,gate,arch,imarat,door,lamp,khamba,line,topi,jhari,bbd,chhatri,jaaliT,car,bk,gaari,cont,G,P1,P2,DU,CL,CR,JL,JR,sr,kr,xr,jx,cx,Z0,Z1,...K,mCr,IR,GAL,Y,BK});
+ // taarein
+ if(taar.length){frame();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(taar,3));const l=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#15171a'}));l.computeLineDistances;S.add(l)}
+ // likhai ki tasveer
+ {const t=canvasTex(2048,2048,g=>{g.fillStyle='#333';g.fillRect(0,0,2048,2048);g.textAlign='center';g.textBaseline='middle';SG.forEach((q,i)=>{const x=(i%SCC)*512,y=(i/SCC|0)*64;g.fillStyle=q.bg;g.fillRect(x,y,512,64);g.fillStyle=q.fg;const fit=(t,f,w,mx)=>{let s=mx;do{g.font=f.replace('$',s);s-=2}while(g.measureText(t).width>w&&s>9)},Uf='700 $px "Noto Nastaliq Urdu",Tahoma,sans-serif',Ef='800 $px Archivo,Arial,sans-serif';if(q.u&&q.e){fit(q.u,Uf,225,28);g.fillText(q.u,x+390,y+30);fit(q.e,Ef,245,34);g.fillText(q.e,x+130,y+34)}else if(q.u){fit(q.u,Uf,480,34);g.fillText(q.u,x+256,y+30)}else if(q.e.length===1){g.save();g.translate(x+256,y+35);g.scale(7.2,1);g.font='800 54px Archivo,Arial,sans-serif';g.fillText(q.e,0,0);g.restore()}else{fit(q.e,Ef,480,48);g.fillText(q.e,x+256,y+35)}})});sMat.map=t;if(SG.length>SCC*SRR)console.warn('sign zyada',SG.length)}
+ Sg.build(S);frame();return X}
+import {K2} from './civil2.js';
