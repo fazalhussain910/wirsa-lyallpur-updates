@@ -1,0 +1,66 @@
+// Pehle se naapi hui roshni: har 1.5 m par aasman kitna khula hai, deewaron se kitni dhoop takra kar aati hai, aur dhoop seedhi pohanchti hai ya nahi
+import './lite.js'; // pehle lite, warna uska #else isay chhupa deta hai
+import * as THREE from 'three';
+const W=1187,H=650,L=8,X0=-480,Z0=-495,C=1.5,K=THREE.ShaderChunk;export const GI={value:null};
+// film ki roshni: rt = aasman ki roshni ka rang, ds = dhoop, ag = lamp/aag (jagah, taqat), ac = us ka rang
+export const FL={rt:{value:new THREE.Vector3(1,1,1)},ds:{value:1},ag:{value:new THREE.Vector4()},ac:{value:new THREE.Vector3(1,.6,.25)},mo:{value:0},lt:{value:0},gd:{value:1},sk:{value:new THREE.Color('#d6cbb6')}};export const flU=s=>{s.uniforms.uRt=FL.rt;s.uniforms.uDs=FL.ds;s.uniforms.uAg=FL.ag;s.uniforms.uAc=FL.ac;s.uniforms.uMo=FL.mo;s.uniforms.uLt=FL.lt;s.uniforms.uSk=FL.sk;s.uniforms.uGd=FL.gd};
+// shor ki tasveer: har nuqte par hisaab ke bajaye ek nazar. Mipmap se door ki jhilmil bhi khatam
+const NZ={value:null},nz=()=>{if(NZ.value)return NZ;const n=256,d=new Uint8Array(n*n);let q=1234567;for(let i=0;i<d.length;i++){q=q*16807%2147483647;d[i]=q>>7&255}const t=new THREE.DataTexture(d,n,n,THREE.RedFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=1;t.needsUpdate=true;NZ.value=t;return NZ};
+export async function loadGI(base,ph){const im=u=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>j(new Error(u));i.src=u}),n=ph?2:4,d=new Uint8Array(W*H*L*n);if(!ph)d.fill(255);for(let c=0;c<(ph?2:3);c++){const i=await im(base+'gi_'+'abc'[c]+'.webp'),cv=document.createElement('canvas');cv.width=2*W;cv.height=H;const g=cv.getContext('2d',{willReadFrequently:true});for(let k=0;k<L;k+=2){g.drawImage(i,0,-k/2*H);const p=g.getImageData(0,0,2*W,H).data;for(let z=0;z<H;z++)for(let s=0;s<2;s++){let o=((k+s)*H+z)*W*n+c,q=(z*2*W+s*W)*4;for(let x=0;x<W;x++,o+=n,q+=4)d[o]=p[q]}}cv.width=0}
+ const t=new THREE.Data3DTexture(d,W,H,L);t.format=ph?THREE.RGFormat:THREE.RGBAFormat;t.minFilter=t.magFilter=THREE.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;t.onUpdate=()=>{t.image.data=null;t.onUpdate=null};GI.value=t}
+// kisi bhi jagah par aasman kitna khula (vertex shader ke liye): barish chhat ke neeche na aaye
+export const KHULA=`uniform highp sampler3D uGI;float khula(vec3 q){float g=textureLod(uGI,vec3((q.x-(${X0.toFixed(1)}))*${(1/(W*C)).toFixed(9)},(q.z-(${Z0.toFixed(1)}))*${(1/(H*C)).toFixed(9)},(sqrt(clamp(q.y,0.,28.)*.0357143)*7.+.5)*.125),0.).r;return g*g;}`;
+// shader ke do hisse: shuru mein naap lo, aakhir mein lagao
+K.lights_pars_begin+=`
+#ifdef USE_GI
+uniform highp sampler3D uGI;
+vec3 giAt(vec3 n){vec3 q=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz+n*vec3(1.,.7,1.);vec3 g=texture(uGI,vec3((q.x-(${X0.toFixed(1)}))*${(1/(W*C)).toFixed(9)},(q.z-(${Z0.toFixed(1)}))*${(1/(H*C)).toFixed(9)},(sqrt(clamp(q.y,0.,28.)*.0357143)*7.+.5)*.125)).rgb;return g*g;}
+#endif
+`;
+K.lights_pars_begin+=`
+#ifdef FLU
+#ifdef GARD
+uniform sampler2D uNz;
+#define gnz(p) texture2D(uNz,(p)*.00390625).r
+#endif
+uniform vec3 uRt,uAc,uSk;uniform float uDs,uMo,uLt,uGd;uniform vec4 uAg;
+#endif
+`;
+K.lights_fragment_begin=`
+#ifdef USE_GI
+vec3 giN=inverseTransformDirection(normal,viewMatrix),giS=giAt(giN);
+#endif
+`+K.lights_fragment_begin;
+K.lights_fragment_end+=`
+#ifdef USE_GI
+#if !defined(LITEM)&&defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0
+{vec4 q=vDirectionalShadowCoord[0];vec2 e2=abs(q.xy/q.w-.5);float e=smoothstep(.36,.47,max(e2.x,e2.y));if(e>0.){e=mix(1.,smoothstep(.12,.8,giS.b),e);reflectedLight.directDiffuse*=e;reflectedLight.directSpecular*=e;}}
+#endif
+{float a=giS.r;vec3 am=mix(vec3(.25,.245,.25),vec3(1.12,1.1,1.06),a);reflectedLight.indirectDiffuse*=am;reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.98,.85,.70)*giS.g*(1.-.5*a)*(1.-.3*max(0.,giN.y));reflectedLight.indirectSpecular*=mix(.15,1.,a);
+#ifdef TUBE
+reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.92,.88,.78)*(.62+.38*max(0.,giN.y))*smoothstep(1.,.45,a);
+#endif
+}
+#endif
+#ifdef FLU
+#if defined(GARD)&&!defined(LITEM)
+if(uGd>.5){vec3 wq=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz,wm=inverseTransformDirection(normal,viewMatrix);float up=smoothstep(.6,.95,wm.y);vec2 a=mix(vec2(wq.x+wq.z,wq.y),wq.xz,up);
+float n1=gnz(a*.31)*.6+gnz(a*.93+7.3)*.4,n2=gnz(a*vec2(3.1,mix(.22,3.1,up))+3.7);
+float g=1.-.30*smoothstep(.42,.86,n1)-(1.-up)*(.26*smoothstep(1.5,.05,wq.y)*(.45+.55*n2)+.17*smoothstep(.55,.9,n2)*smoothstep(.0,2.,wq.y));g=mix(1.,g,smoothstep(.04,.16,dot(diffuseColor.rgb,vec3(.33))));vec3 gd=mix(vec3(.86,.80,.70),vec3(1.),g);vec3 gg=g*gd;
+#ifdef SARAK
+gg*=vec3(.80,.803,.815);
+#endif
+float dz=dot(vViewPosition,vViewPosition),k1=gnz(wq.xz*31.),k2=gnz(wq.xz*83.+9.);if(up>.5&&dz<260.){float k=(k1*.45+k2*.55-.5)*(1.-smoothstep(30.,260.,dz));gg*=1.+k*.62+.22*smoothstep(.80,.94,k2)*(1.-smoothstep(12.,90.,dz));}
+reflectedLight.directDiffuse*=gg;reflectedLight.indirectDiffuse*=gg;}
+#endif
+reflectedLight.directDiffuse*=uDs;reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(7.))*uDs;reflectedLight.indirectDiffuse*=uRt;reflectedLight.indirectSpecular*=uRt;
+#if defined(TUBE)&&defined(USE_GI)
+reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.5,1.32,1.0)*uLt*smoothstep(1.,.4,giS.r);
+#elif defined(USE_GI)
+reflectedLight.indirectDiffuse+=diffuseColor.rgb*mix(vec3(.42,.40,.36),vec3(1.05,.90,.66),uLt)*smoothstep(.26,.05,giS.r);
+#endif
+if(uMo>.01){vec3 wn=inverseTransformDirection(normal,viewMatrix);float up=smoothstep(.75,.97,wn.y)*uMo;reflectedLight.indirectDiffuse*=1.-.42*up;reflectedLight.directDiffuse*=1.-.42*up;vec3 wp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;float pd=.5+.5*sin(wp.x*.55+sin(wp.z*.43)*1.7)*sin(wp.z*.61+sin(wp.x*.37)*1.9),fr=pow(max(0.,1.-max(0.,dot(normal,normalize(vViewPosition)))),3.);reflectedLight.indirectSpecular+=uSk*up*(.10+.75*fr)*(.45+.55*smoothstep(.45,.75,pd));}
+if(uAg.w>0.){vec3 lp=uAg.xyz-(cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz),lw=inverseTransformDirection(normal,viewMatrix);float l2=dot(lp,lp);reflectedLight.directDiffuse+=diffuseColor.rgb*uAc*(uAg.w*max(0.,(dot(lw,lp*inversesqrt(l2))+.35)*.74)/(1.+l2*.55));}
+#endif
+`;
+export function giMat(m){if(m.userData.gi||!GI.value)return;m.userData.gi=1;const f=m.onBeforeCompile,key=m.customProgramCacheKey()+(m.userData.gard?'gd'+m.userData.gard:'')+'gi';m.defines=m.defines||{};if(m.userData.gard)m.defines.GARD='';if(m.userData.gard>1)m.defines.SARAK='';m.defines.USE_GI='';m.defines.FLU='';m.onBeforeCompile=function(s,r){f.call(m,s,r);s.uniforms.uGI=GI;if(m.defines.GARD!==undefined)s.uniforms.uNz=nz();flU(s)};m.customProgramCacheKey=()=>key}
